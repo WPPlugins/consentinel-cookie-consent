@@ -1,0 +1,897 @@
+/* ==========================================================================
+   Consentinel admin — product workspace.
+
+   The whole sheet is scoped under `.cg-admin` (or WordPress's dedicated
+   `toplevel_page_consentinel` body class for transient feedback) so it never
+   leaks into the rest of wp-admin. The three bundled typefaces are local
+   plugin assets: this consent product must never create a third-party font
+   request in wp-admin merely to style its own controls.
+   ========================================================================== */
+
+@font-face {
+	font-family: "Consentinel Inter Tight";
+	src: url("../fonts/InterTight-VariableFont_wght.ttf") format("truetype");
+	font-style: normal;
+	font-weight: 300 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Consentinel Instrument Serif";
+	src: url("../fonts/InstrumentSerif-Regular.ttf") format("truetype");
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Consentinel IBM Plex Mono";
+	src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
+/* --- Product tokens, mirrored from the local Consentinel design system --- */
+.cg-admin {
+	--cg-c-bg:          #fafaf8;
+	--cg-c-surface:     #ffffff;
+	--cg-c-muted:       #f2f0e9;
+	--cg-c-fg:          #0e2148;
+	--cg-c-fg-strong:   #03214c;
+	--cg-c-muted-fg:    #64748b;
+	--cg-c-primary:     #03214c;
+	--cg-c-primary-h:   #0e2148;
+	--cg-c-primary-fg:  #ffffff;
+	--cg-c-border:      #d6dbe3;
+	--cg-c-ring:        #b5a074;
+	--cg-c-gold:        #b5a074;
+	--cg-font-body:     "Consentinel Inter Tight", ui-sans-serif, system-ui, sans-serif;
+	--cg-font-display:  "Consentinel Instrument Serif", ui-serif, Georgia, serif;
+	--cg-font-mono:     "Consentinel IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--cg-radius:        14px;
+	--cg-radius-sm:     9px;
+
+	background-color: var(--cg-c-bg);
+	margin: 0;
+	padding: 22px 24px 36px;
+	color: var(--cg-c-fg);
+	font-family: var(--cg-font-body);
+	font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+/* Admin-notice relocation marker — keep it invisible and space-free. */
+.cg-admin .wp-header-end { visibility: hidden; height: 0; margin: 0; border: 0; }
+
+.cg-admin .cg-description {display:flex;gap:20px;flex-direction: row}
+.cg-admin p.description {
+	color: var(--cg-c-fg);
+	font-size: 0.9em;
+	max-width: 600px;
+	background-color: var(--cg-c-muted);
+	padding: 10px 12px;
+	border: 0.5px solid var(--cg-c-border);
+	border-radius: var(--cg-radius-sm);
+}
+.cg-admin .cg-description p.description {max-width:425px}
+
+.cg-admin .cg-scan-pages {
+	margin: 12px 0;
+	padding: 10px 14px;
+	border: 0.5px solid var(--cg-c-border);
+	border-radius: var(--cg-radius-sm);
+	background: var(--cg-c-muted);
+}
+.cg-admin .cg-scan-pages summary { cursor: pointer; font-weight: 600; }
+.cg-admin .cg-scan-pages__list {
+	max-height: 260px;
+	overflow: auto;
+	margin: 8px 0;
+	padding: 8px 12px;
+	background: var(--cg-c-surface);
+	border: 0.5px solid var(--cg-c-border);
+	border-radius: var(--cg-radius-sm);
+}
+.cg-admin .cg-loc { font-size: 11px; color: var(--cg-c-muted-fg); margin-top: 4px; }
+/* Blocking mode saved but unenforceable because "Block trackers" is off. */
+.cg-admin .cg-loc--warn { color: #8a1c1c; font-weight: 600; }
+.cg-admin .cg-select--mode.is-inert { opacity: 0.5; }
+.cg-admin .cg-hits th,
+.cg-admin .cg-hits td {
+	vertical-align: middle;
+	padding: 10px 12px;
+}
+.cg-admin .cg-hits td:nth-child(4) {
+	max-width: 320px;
+	color: var(--cg-c-muted-fg);
+}
+.cg-admin .form-table th { width: 220px; color: var(--cg-c-fg); }
+
+.cg-admin__tab { margin-top: 16px; }
+.cg-admin .cg-log td { vertical-align: top; font-size: 13px; }
+.cg-admin .cg-log code { font-size: 12px; }
+.cg-admin .cg-pager { font-size: 14px; }
+.cg-admin .cg-pager a, .cg-admin .cg-pager strong {
+	display: inline-block;
+	padding: 4px 10px;
+	margin-right: 4px;
+	border: 0.5px solid var(--cg-c-border);
+	background: var(--cg-c-surface);
+	border-radius: var(--cg-radius-sm);
+	text-decoration: none;
+}
+.cg-admin .cg-pager strong { background: var(--cg-c-muted); color: var(--cg-c-fg); }
+
+/* --- Form controls: neutral surfaces, soft radius, quiet borders -------- */
+.cg-admin input[type=color], .cg-admin input[type=date],
+.cg-admin input[type=datetime-local], .cg-admin input[type=datetime],
+.cg-admin input[type=email], .cg-admin input[type=month],
+.cg-admin input[type=number], .cg-admin input[type=password],
+.cg-admin input[type=search], .cg-admin input[type=tel],
+.cg-admin input[type=text], .cg-admin input[type=time],
+.cg-admin input[type=url], .cg-admin input[type=week],
+.cg-admin select, .cg-admin textarea {
+	border-radius: var(--cg-radius-sm);
+	border: 0.5px solid var(--cg-c-border);
+	background: var(--cg-c-surface);
+	color: var(--cg-c-fg);
+}
+.cg-admin input:focus, .cg-admin select:focus, .cg-admin textarea:focus {
+	border-color: var(--cg-c-fg);
+	box-shadow: 0 0 0 1px var(--cg-c-fg);
+	outline: 2px solid transparent;
+}
+.cg-admin select {
+	min-height: auto;
+	line-height: 2.4em;
+	font-size: 0.9em;
+	padding: 0 34px 0 12px;
+}
+
+/* --- Buttons: primary reads near-black (matches cloud), not WP blue ----- */
+.cg-admin .button, .cg-admin .button-secondary {
+	border-radius: var(--cg-radius-sm);
+	border: 0.5px solid var(--cg-c-border);
+	background: var(--cg-c-surface);
+	color: var(--cg-c-fg);
+}
+.cg-admin .button:hover, .cg-admin .button-secondary:hover {
+	background: var(--cg-c-muted);
+	border-color: var(--cg-c-ring);
+	color: var(--cg-c-fg-strong);
+}
+.cg-admin .button-primary {
+	border-radius: var(--cg-radius-sm);
+	background: var(--cg-c-primary);
+	border-color: var(--cg-c-primary);
+	color: var(--cg-c-primary-fg);
+	text-shadow: none;
+	box-shadow: none;
+}
+.cg-admin .button-primary:hover,
+.cg-admin .button-primary:focus {
+	background: var(--cg-c-primary-h);
+	border-color: var(--cg-c-primary-h);
+	color: var(--cg-c-primary-fg);
+}
+
+/* Instant-save toggle switch (AJAX). */
+.cg-admin .cg-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.cg-admin .cg-toggle__input { position: absolute; opacity: 0; width: 0; height: 0; }
+.cg-admin .cg-toggle__track {
+	position: relative;
+	flex: 0 0 44px;
+	width: 44px;
+	height: 24px;
+	background: #c8ccd2;
+	border-radius: 999px;
+	transition: background .15s ease;
+}
+.cg-admin .cg-toggle__thumb {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 20px;
+	height: 20px;
+	background: #fff;
+	border-radius: 50%;
+	box-shadow: 0 1px 2px rgba(0,0,0,.25);
+	transition: transform .15s ease;
+}
+.cg-admin .cg-toggle__input:checked + .cg-toggle__track { background: #1d9e75; }
+.cg-admin .cg-toggle__input:checked + .cg-toggle__track .cg-toggle__thumb { transform: translateX(20px); }
+.cg-admin .cg-toggle__input:focus-visible + .cg-toggle__track { box-shadow: 0 0 0 2px var(--cg-c-fg); }
+.cg-admin .cg-toggle__input:disabled + .cg-toggle__track { opacity: .6; }
+.cg-admin .cg-toggle__text { font-weight: 600; }
+.cg-admin .cg-toggle__status { margin-left: 10px; font-size: 12px; font-weight: 600; }
+.cg-admin .cg-toggle__status.is-saving { color: #7a5300; }
+.cg-admin .cg-toggle__status.is-saved  { color: #1d9e75; }
+.cg-admin .cg-toggle__status.is-error  { color: #8a1c1c; }
+
+/* Row of small toggles (Default category state). */
+.cg-admin .cg-toggle-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.cg-admin .cg-toggle--sm .cg-toggle__track { flex-basis: 36px; width: 36px; height: 20px; }
+.cg-admin .cg-toggle--sm .cg-toggle__thumb { width: 16px; height: 16px; }
+.cg-admin .cg-toggle--sm .cg-toggle__input:checked + .cg-toggle__track .cg-toggle__thumb { transform: translateX(16px); }
+.cg-admin .cg-toggle--sm .cg-toggle__text { font-weight: 500; }
+.cg-admin .cg-toggle--sm .cg-toggle__text em { color: var(--cg-c-muted-fg); font-style: normal; font-size: 11px; }
+
+/* Value-driven color schemes for the Category and Blocking-mode selects.
+   `:has(option:checked)` colors the closed select box by its current value
+   and updates live on change — no JS. (Supported in all current browsers.)
+   Semantic tints are kept; only the radius/border follow the neutral system.
+
+   Each triple is authored ONCE and shared with the static `.cg-managed` chip
+   (below) that stands in for the <select> when the control is Cloud-locked
+   (bridged + published), so a category / mode reads identically whether it is
+   an editable dropdown or a read-only managed value. */
+.cg-admin .cg-select { font-weight: 600; }
+
+/* --- Blocking mode -------------------------------------------------------
+   Policy tokens deliberately do not borrow the red / green / amber status
+   palette. A blocking rule is a configuration choice, not a pass/fail result.
+   These values are shared by editable selects and Cloud-managed read-only
+   pills; labels and stored values are intentionally unchanged. */
+.cg-admin .cg-select--mode:has(option[value="always"]:checked),
+.cg-admin .cg-managed--mode-always {
+	background-color: #b5a074; color: #ffffff; border-color: #b5a074;
+}
+.cg-admin .cg-select--mode:has(option[value="until"]:checked),
+.cg-admin .cg-managed--mode-until {
+	background-color: #03214c; color: #ffffff; border-color: #03214c;
+}
+.cg-admin .cg-select--mode:has(option[value="never"]:checked),
+.cg-admin .cg-managed--mode-never {
+	background-color: #efefef; color: #000000; border-color: #0000001a;
+}
+.cg-admin .cg-managed--mode-always .cg-managed__dot { background: #03214c; opacity: 1; }
+.cg-admin .cg-managed--mode-until .cg-managed__dot  { background: #b5a074; opacity: 1; }
+.cg-admin .cg-managed--mode-never .cg-managed__dot  { background: #000000; opacity: 1; }
+
+/* --- Category --- */
+.cg-admin .cg-select--cat:has(option[value="necessary"]:checked),
+.cg-admin .cg-managed--cat-necessary {
+	background-color: #eef0f2; color: #3c434a; border-color: #c9ced3;
+}
+.cg-admin .cg-select--cat:has(option[value="functional"]:checked),
+.cg-admin .cg-managed--cat-functional {
+	background-color: #e3edfb; color: #0a4d8c; border-color: #a8c7ec;
+}
+.cg-admin .cg-select--cat:has(option[value="analytics"]:checked),
+.cg-admin .cg-managed--cat-analytics {
+	background-color: #efe6f7; color: #6b2a8a; border-color: #cdb3e0;
+}
+.cg-admin .cg-select--cat:has(option[value="marketing"]:checked),
+.cg-admin .cg-managed--cat-marketing {
+	background-color: #fce4ef; color: #9a1a5a; border-color: #eeb3cf;
+}
+.cg-admin .cg-select--cat:has(option[value="social"]:checked),
+.cg-admin .cg-managed--cat-social {
+	background-color: #e0f3f5; color: #12676e; border-color: #a7d8dc;
+}
+
+/* Static managed-value chip: rendered in place of a locked <select> when the
+   site is bridged (Bridge::frontend_locked()). Mirrors the dashboard design
+   system's CategoryChip / StatusPill — a pill with mono uppercase text, a
+   tinted surface, a hairline border, and a leading half-opacity dot — so a
+   Cloud-owned control reads as an intentional managed value, not a greyed,
+   caret-bearing dropdown that looks broken. Color triples come from the shared
+   rules above via the .cg-managed--{cat|mode}-* modifiers; the base only owns
+   shape. The "· managed by Cloud" tag sits alongside, muted and un-tinted. */
+.cg-admin .cg-managed {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+	border: 1px solid;
+	border-radius: 999px;
+	padding: 3px 10px;
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+.cg-admin .cg-managed__dot {
+	width: 8px;
+	height: 8px;
+	flex: none;
+	border-radius: 999px;
+	background: currentColor;
+	opacity: 0.5;
+}
+.cg-admin .cg-managed__tag {
+	margin-left: 8px;
+	font-size: 11px;
+	font-style: normal;
+	color: var(--cg-c-muted-fg);
+	white-space: nowrap;
+}
+
+.cg-admin .cg-chip {
+	display: inline-block;
+	font-size: 9px;
+	line-height: 1;
+	padding: 4px 8px;
+	border-radius: 999px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	border: 1px solid;
+}
+.cg-admin .cg-chip--active    { background: #fde2e2; color: #8a1c1c; border-color: #f0b8b8; }
+.cg-admin .cg-chip--dormant   { background: #fff4d6; color: #7a5300; border-color: #e4cd88; }
+.cg-admin .cg-chip--unverified{ background: var(--cg-c-muted); color: var(--cg-c-muted-fg); border-color: var(--cg-c-border); }
+
+/* CIPA (California) litigation-risk badge in the scan table. */
+.cg-admin .cg-cipa {
+	display: inline-block;
+	margin-top: 4px;
+	font-size: 9px;
+	line-height: 1;
+	padding: 3px 7px;
+	border-radius: 999px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	border: 1px solid;
+}
+.cg-admin .cg-cipa--high   { background: #fde2e2; color: #8a1c1c; border-color: #e0a3a3; }
+.cg-admin .cg-cipa--medium { background: #fff4d6; color: #7a5300; border-color: #e4cd88; }
+
+/* Flex utilities for control groups inside form-table cells. Use sparingly —
+   the table itself stays as the scaffolding for label/control rows. */
+.cg-admin .cg-checkbox-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 18px;
+	align-items: center;
+}
+.cg-admin .cg-checkbox-row label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+}
+.cg-admin .cg-control-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+.cg-admin .cg-actions-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin: 1em 0;
+}
+.cg-admin .cg-actions-row form { margin: 0; }
+
+/* Shortcodes guidance block in the Settings tab. */
+.cg-admin .cg-shortcodes {
+	margin: 1.5em 0;
+	padding: 12px 16px;
+	background: var(--cg-c-muted);
+	border: 0.5px solid var(--cg-c-border);
+	border-radius: var(--cg-radius-sm);
+}
+.cg-admin .cg-shortcodes h3 {
+	margin: 0 0 8px;
+	font-size: 14px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--cg-c-muted-fg);
+}
+.cg-admin .cg-shortcodes ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.cg-admin .cg-shortcodes li {
+	padding: 10px 0;
+	border-bottom: 0.5px solid var(--cg-c-border);
+}
+.cg-admin .cg-shortcodes li:last-child { border-bottom: 0; }
+.cg-admin .cg-shortcodes li > code {
+	display: inline-block;
+	background: var(--cg-c-surface);
+	padding: 3px 8px;
+	border-radius: 6px;
+	border: 0.5px solid var(--cg-c-border);
+	font-size: 13px;
+}
+.cg-admin .cg-shortcodes p {
+	margin: 6px 0 0;
+	font-size: 13px;
+	color: var(--cg-c-fg);
+}
+.cg-admin .cg-shortcode__hint {
+	color: var(--cg-c-muted-fg);
+	font-style: italic;
+}
+.cg-admin .cg-shortcode__hint--required {
+	color: #8a1c1c;
+	font-style: normal;
+	font-weight: 600;
+}
+.cg-admin .cg-shortcode__hint--required::before {
+	content: '⚠ ';
+}
+
+/* --- Nav tabs: neutral pills, near-black active (matches cloud) --------- */
+.cg-admin .nav-tab {
+	border-radius: 999px;
+	border: 0.5px solid var(--cg-c-border);
+	background: var(--cg-c-surface);
+	color: var(--cg-c-muted-fg);
+	margin-bottom: 10px;
+	transition: .15s ease;
+}
+.cg-admin .nav-tab:hover {
+	background: var(--cg-c-muted);
+	color: var(--cg-c-fg);
+	border-color: var(--cg-c-ring);
+}
+.cg-admin .nav-tab-active,
+.cg-admin .nav-tab-active:focus,
+.cg-admin .nav-tab-active:focus:active,
+.cg-admin .nav-tab-active:hover {
+	background: var(--cg-c-primary);
+	border-color: var(--cg-c-primary);
+	color: var(--cg-c-primary-fg);
+}
+.cg-admin .nav-tab-wrapper,
+.cg-admin.wrap h2.nav-tab-wrapper,
+.cg-admin h1.nav-tab-wrapper {
+	border-bottom: none;
+}
+
+.cg-admin .sli-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-end;
+	border-bottom: 0.5px solid var(--cg-c-border);
+	padding-bottom: 8px;
+}
+.cg-admin .cg-logo { margin: 0; padding: 0; line-height: 0; display: flex; align-items: flex-end; gap: 6px; }
+.cg-admin .cg-logo img { height: 40px; width: auto; max-width: 100%; display: block; }
+.cg-admin .cg-logo .cg-version {
+	font-size: 11px;
+	line-height: 1;
+	font-weight: 400;
+	color: var(--cg-c-muted-fg);
+	letter-spacing: 0.02em;
+	padding-bottom: 3px;
+	font-family: sans-serif;
+}
+
+@media only screen and (max-width: 600px) {
+	.cg-admin .cg-description {gap:10px;flex-direction: column}
+}
+
+/* ---------- Settings tab: card sections ---------- */
+.cg-admin .cg-card {
+	background: var(--cg-c-surface);
+	border: 0.5px solid var(--cg-c-border);
+	border-radius: var(--cg-radius);
+	box-shadow: none;
+	margin: 16px 0;
+	overflow: hidden;
+}
+.cg-admin .cg-card__title {
+	margin: 0;
+	padding: 13px 20px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--cg-c-muted-fg);
+	background: var(--cg-c-muted);
+	border-bottom: 0.5px solid var(--cg-c-border);
+}
+.cg-admin .cg-card__body { padding: 2px 20px 10px; }
+.cg-admin .cg-card__body > .form-table { margin-top: 0; }
+.cg-admin .cg-subhead {
+	margin: 18px 0 0;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--cg-c-muted-fg);
+}
+.cg-admin .cg-subhead + .form-table { margin-top: 4px; }
+
+/* Banner editor: controls beside a sticky live preview. */
+.cg-admin .cg-banner-editor {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+	gap: 24px;
+	align-items: start;
+}
+.cg-admin .cg-banner-editor__controls { min-width: 0; }
+.cg-admin .cg-banner-editor__preview { position: sticky; top: 40px; }
+@media only screen and (max-width: 1100px) {
+	.cg-admin .cg-banner-editor { grid-template-columns: 1fr; }
+	.cg-admin .cg-banner-editor__preview { position: static; order: -1; }
+}
+
+/* Live preview device frame. */
+.cg-admin .cg-preview {
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #fff;
+}
+.cg-admin .cg-preview__head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	background: #1d2327;
+}
+.cg-admin .cg-preview__dot {
+	width: 10px; height: 10px;
+	border-radius: 50%;
+	background: #50575e;
+	display: inline-block;
+}
+.cg-admin .cg-preview__label {
+	margin-left: auto;
+	color: #c3c4c7;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+/* The stage simulates a page viewport; the banner overlays it. */
+.cg-admin .cg-preview__stage {
+	position: relative;
+	min-height: 260px;
+	overflow: hidden;
+	background: repeating-linear-gradient(180deg, #f3f5f7 0, #f3f5f7 20px, #eef1f4 20px, #eef1f4 40px);
+}
+.cg-admin .cg-preview__note { margin: 10px 12px 12px; }
+
+/* Self-contained preview banner styling. Mirrors the essentials of banner.css
+   but is scoped to the preview stage — banner.css itself is deliberately NOT
+   loaded in wp-admin (its global `button { border: inherit }` reset would hit
+   real admin buttons). The markup reuses the front-end class names so the JS
+   (admin-preview.js) and the look stay close to production. */
+.cg-admin .cg-preview__stage .cg-root {
+	--cg-accent: #0a4d8c;
+	--cg-bg: #fff;
+	--cg-fg: #1a1a1a;
+	--cg-muted: #323232;
+	--cg-border: #e1e3e8;
+	--cg-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--cg-font-size: 14px;
+	--cg-title-size: 19px;
+	--cg-radius: 12px;
+	--cg-btn-radius: 8px;
+	--cg-btn-transform: none;
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	pointer-events: none; /* preview is not interactive */
+	font-family: var(--cg-font);
+	font-size: var(--cg-font-size);
+	line-height: 1.45;
+	color: var(--cg-fg);
+}
+.cg-admin .cg-preview__stage .cg-root[data-position="top"]    { align-items: flex-start; }
+.cg-admin .cg-preview__stage .cg-root[data-position="bottom"] { align-items: flex-end; }
+
+.cg-admin .cg-preview .cg-banner {
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	background: var(--cg-bg);
+	padding: 16px 20px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	margin: 0;
+}
+.cg-admin .cg-preview .cg-banner__close {
+	position: absolute;
+	top: 4px;
+	right: 8px;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: none;
+	border: 0;
+	border-radius: 999px;
+	font-size: 22px;
+	line-height: 1;
+	color: var(--cg-fg);
+	opacity: 0.7;
+	cursor: default;
+}
+.cg-admin .cg-preview__stage .cg-root[data-layout="bar"] .cg-banner {
+	border-top: 1px solid var(--cg-border);
+	box-shadow: 0 -8px 24px rgba(0,0,0,0.08);
+	border-radius: var(--cg-radius);
+}
+.cg-admin .cg-preview__stage .cg-root[data-layout="bar"][data-position="top"] .cg-banner {
+	border-top: 0;
+	border-bottom: 1px solid var(--cg-border);
+	box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+.cg-admin .cg-preview__stage .cg-root[data-layout="box"] { padding: 16px; }
+.cg-admin .cg-preview__stage .cg-root[data-layout="box"] .cg-banner {
+	width: auto;
+	max-width: 380px;
+	border: 1px solid var(--cg-border);
+	border-radius: var(--cg-radius);
+	box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+.cg-admin .cg-preview__stage .cg-root[data-layout="box"][data-box-align="left"]   { justify-content: flex-start; }
+.cg-admin .cg-preview__stage .cg-root[data-layout="box"][data-box-align="center"] { justify-content: center; }
+.cg-admin .cg-preview__stage .cg-root[data-layout="box"][data-box-align="right"]  { justify-content: flex-end; }
+
+.cg-admin .cg-preview .cg-body { flex: 1 1 180px; min-width: 0; }
+.cg-admin .cg-preview .cg-title { display: block; margin: 0 0 6px; font-size: var(--cg-title-size); font-weight: 600; line-height: 1.25; color: var(--cg-title, var(--cg-fg)); }
+.cg-admin .cg-preview .cg-message { margin: 0; font-size: 14px; color: var(--cg-fg); }
+.cg-admin .cg-preview .cg-links { margin: 8px 0 0; }
+.cg-admin .cg-preview .cg-links a { color: var(--cg-bg-fg, var(--cg-accent)); text-decoration: underline; }
+.cg-admin .cg-preview .cg-links__sep { color: var(--cg-fg); margin: 0 2px; }
+.cg-admin .cg-preview .cg-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; width: 100%; }
+.cg-admin .cg-preview .cg-btn {
+	border: 1px solid var(--cg-border);
+	background: #fff;
+	color: var(--cg-fg);
+	padding: 7px;
+	text-align: center;
+	border-radius: var(--cg-btn-radius);
+	font-family: var(--cg-font);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: var(--cg-btn-transform);
+	min-height: 0;
+	cursor: default;
+}
+.cg-admin .cg-preview .cg-btn--primary { background: var(--cg-accent); color: var(--cg-accent-fg, #fff); border-color: var(--cg-accent); }
+.cg-admin .cg-preview .cg-btn--ghost { background: transparent; }
+.cg-admin .cg-preview [hidden] { display: none; }
+
+/* Cloud panel — bridged Scan tab. Layout vocabulary mirrors the
+   disable-trackers plugin (hero / summary-grid / panel). Its typefaces are the
+   locally bundled Consentinel assets declared at the top of this file — never
+   replace them with a remote Google or Adobe font request. */
+.cg-cloud-panel {
+	background: #fafaf8;
+	border: 1px solid #d6dbe3;
+	border-radius: 10px;
+	padding: 20px 22px;
+	margin: 12px 0 20px;
+}
+.cg-cloud-eyebrow {
+	font-family: var(--cg-font-mono);
+	font-size: 11px;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: #b5a073;
+}
+.cg-cloud-verdict {
+	font-family: var(--cg-font-display);
+	font-size: 26px;
+	line-height: 1.2;
+	margin: 8px 0 6px;
+	color: #0e2148;
+}
+.cg-cloud-blurb { margin: 0 0 14px; max-width: 70ch; }
+.cg-cloud-stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0 0 12px;
+}
+.cg-cloud-stat {
+	background: #fff;
+	border: 1px solid #d6dbe3;
+	border-radius: 8px;
+	padding: 10px 14px;
+	min-width: 120px;
+}
+.cg-cloud-stat__n {
+	display: block;
+	font-size: 22px;
+	font-weight: 600;
+	color: #0e2148;
+}
+.cg-cloud-stat__l {
+	display: block;
+	font-size: 11px;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	color: #5a6478;
+}
+.cg-cloud-meta, .cg-cloud-empty { margin: 0 0 12px; color: #5a6478; }
+.cg-cloud-actions { margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+/* Verdict tier colour. The panel emits cg-cloud-verdict--<slug> from Cloud's
+   stored verdict; without these rules all five tiers rendered in identical
+   navy, so an amber functional_tracking read exactly like an emerald
+   protected — the mildest form of the conflation this panel exists to
+   remove. Values are Cloud's own --verdict-* tokens (apps/dashboard/
+   app/globals.css), not a second palette: exposed #dc2626, functional
+   #f59e0b, passive #64748b (slate, NOT emerald — Cloud does not treat
+   "no tracking observed" as an affirmative pass), protected = brand ink,
+   clean #059669.
+
+   functional_tracking uses Cloud's --verdict-functional-ink #b45309 for the
+   GLYPHS, not the #f59e0b dot value: #f59e0b on this #fafaf8 panel is about
+   2:1, which fails even the large-text threshold. Same discipline as
+   Cloud's own split between the dot colour and the label colour. */
+.cg-cloud-verdict--exposed { color: #dc2626; }
+.cg-cloud-verdict--functional_tracking { color: #b45309; }
+.cg-cloud-verdict--passive_only { color: #64748b; }
+.cg-cloud-verdict--protected { color: #0e2148; }
+.cg-cloud-verdict--clean { color: #059669; }
+
+/* ---------- 0.2.64 admin redress --------------------------------------- */
+
+/* Completed actions should be confirmatory, not become another banner the
+   operator learns to ignore. The body selector also styles bridge feedback
+   emitted by WordPress before the page callback begins. */
+.toplevel_page_consentinel .cg-toast,
+.cg-admin .cg-toast {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	max-width: 760px;
+	margin: 0 0 16px;
+	padding: 12px 14px 12px 16px;
+	border: 1px solid #b7dfcb;
+	border-left: 4px solid #059669;
+	border-radius: var(--cg-radius-sm);
+	background: #ecfdf5;
+	box-shadow: 0 10px 24px rgba(14, 33, 72, .08);
+	color: #047857;
+	font-family: var(--cg-font-body, ui-sans-serif, system-ui, sans-serif);
+}
+.toplevel_page_consentinel .cg-toast--error,
+.cg-admin .cg-toast--error {
+	border-color: #fecaca;
+	border-left-color: #dc2626;
+	background: #fef2f2;
+	color: #b91c1c;
+}
+.toplevel_page_consentinel .cg-toast p,
+.cg-admin .cg-toast p { margin: 0; line-height: 1.45; }
+.toplevel_page_consentinel .cg-toast__close,
+.cg-admin .cg-toast__close {
+	margin: -3px -4px -3px auto;
+	padding: 0;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: currentColor;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+}
+.toplevel_page_consentinel .cg-toast__close:hover,
+.toplevel_page_consentinel .cg-toast__close:focus-visible,
+.cg-admin .cg-toast__close:hover,
+.cg-admin .cg-toast__close:focus-visible { background: rgba(14, 33, 72, .08); }
+
+/* Brand header and tab bar. */
+.cg-admin .sli-header { padding-bottom: 14px; }
+.cg-admin .sli-header > a img { width: 118px !important; height: auto; opacity: .9; }
+.cg-admin .cg-logo img { height: 48px; }
+.cg-admin .cg-logo .cg-version { font-family: var(--cg-font-mono); font-size: 10px; color: var(--cg-c-muted-fg); }
+.cg-admin .nav-tab-wrapper { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; }
+.cg-admin .nav-tab {
+	margin: 0;
+	padding: 9px 16px;
+	border-color: var(--cg-c-border);
+	font-family: var(--cg-font-body);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+.cg-admin .cg-admin__tab { margin-top: 24px; max-width: 1600px; }
+
+/* Supporting information stays present but no longer competes visually with
+   scanner findings, configuration controls, or Cloud measurement. */
+.cg-admin .notice.inline {
+	margin: 16px 0;
+	padding: 13px 16px;
+	border-top: 0;
+	border-right: 0;
+	border-bottom: 0;
+	border-radius: 0 var(--cg-radius-sm) var(--cg-radius-sm) 0;
+	box-shadow: none;
+}
+.cg-admin .notice.inline p { line-height: 1.5; }
+.cg-admin h2 { color: var(--cg-c-fg-strong); font-family: var(--cg-font-heading, var(--cg-font-body)); font-weight: 650; }
+.cg-admin h3 { color: var(--cg-c-fg-strong); }
+.cg-admin p.description { color: var(--cg-c-muted-fg); background: var(--cg-c-muted); border-color: var(--cg-c-border); line-height: 1.45; }
+
+/* Tables remain semantic HTML for screen readers and copy/paste. The wrapper
+   makes their dense evidence readable on narrow wp-admin screens instead of
+   compressing critical columns into illegibility. */
+.cg-admin .cg-table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--cg-c-border); border-radius: var(--cg-radius); background: var(--cg-c-surface); }
+.cg-admin table.cg-hits,
+.cg-admin table.cg-log {
+	width: 100%;
+	min-width: 940px;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	box-shadow: none;
+	font-family: var(--cg-font-body);
+}
+.cg-admin table.cg-hits thead th,
+.cg-admin table.cg-log thead th {
+	padding: 13px 14px;
+	border: 0;
+	border-bottom: 1px solid var(--cg-c-border);
+	background: var(--cg-c-surface);
+	color: var(--cg-c-fg-strong);
+	font-size: 12px;
+	font-weight: 650;
+	text-align: left;
+}
+.cg-admin table.cg-hits tbody td,
+.cg-admin table.cg-log tbody td {
+	padding: 15px 14px;
+	border: 0;
+	border-bottom: 1px solid var(--cg-c-border);
+	background: transparent;
+	color: var(--cg-c-fg);
+	line-height: 1.45;
+}
+.cg-admin table.cg-hits tbody tr:nth-child(odd) td,
+.cg-admin table.cg-log tbody tr:nth-child(odd) td { background: #fcfcfa; }
+.cg-admin table.cg-hits tbody tr:hover td,
+.cg-admin table.cg-log tbody tr:hover td { background: #f4f6f9; }
+.cg-admin table.cg-hits tbody tr:last-child td,
+.cg-admin table.cg-log tbody tr:last-child td { border-bottom: 0; }
+.cg-admin .cg-hits td:first-child strong { color: var(--cg-c-fg-strong); font-size: 15px; }
+.cg-admin .cg-log code { font-family: var(--cg-font-mono); }
+.cg-admin .cg-hits .cg-loc { font-family: var(--cg-font-mono); font-size: 10px; line-height: 1.4; }
+
+/* Chips use the dashboard's compact, evidence-oriented vocabulary. */
+.cg-admin .cg-managed,
+.cg-admin .cg-chip,
+.cg-admin .cg-cipa {
+	font-family: var(--cg-font-mono);
+	letter-spacing: .055em;
+}
+.cg-admin .cg-managed { padding: 5px 10px; font-size: 10px; font-weight: 600; }
+.cg-admin .cg-managed__tag { font-family: var(--cg-font-body); font-size: 11px; letter-spacing: 0; text-transform: none; }
+.cg-admin .cg-cipa { margin-top: 6px; padding: 4px 7px; font-size: 9px; }
+
+/* The standalone Cloud tab uses the same calm operational-panel language as
+   the bridged Scan summary without changing its data or controls. */
+.cg-admin .consentinel-cloud-tab {
+	max-width: 760px;
+	padding: 22px;
+	border: 1px solid var(--cg-c-border);
+	border-radius: var(--cg-radius);
+	background: var(--cg-c-surface);
+}
+.cg-admin .consentinel-cloud-tab > .notice.inline { margin-top: 0; }
+.cg-admin .consentinel-cloud-tab > .description { display: block; max-width: none; margin: 10px 0; }
+.cg-admin .consentinel-cloud-tab form { margin: 0 8px 8px 0; }
+.cg-admin .consentinel-cloud-tab .button-link { color: #0e7490; font-weight: 600; }
+
+@media only screen and (max-width: 782px) {
+	.cg-admin { padding: 16px 12px 28px; }
+	.cg-admin .sli-header { align-items: center; }
+	.cg-admin .sli-header > a { display: none; }
+	.cg-admin .cg-logo img { height: 38px; }
+	.cg-admin .nav-tab { padding: 8px 12px; font-size: 13px; }
+	.cg-admin .cg-admin__tab { margin-top: 18px; }
+	.cg-admin .cg-card__body { padding-left: 14px; padding-right: 14px; }
+	.cg-admin .consentinel-cloud-tab { padding: 16px; }
+}
