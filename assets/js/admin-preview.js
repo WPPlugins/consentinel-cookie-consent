@@ -57,19 +57,24 @@
 	}
 
 	// Legible text color (near-black or white) for a solid background, via the
-	// YIQ formula. Mirrors consentinel_contrast_color() in PHP so the preview's
+	// WCAG luminance. Mirrors consentinel_contrast_color() in PHP so the preview's
 	// primary "Accept" button matches what the live banner will render.
 	function contrastColor(hex) {
-		hex = String(hex || '').replace('#', '');
-		if (hex.length === 3) {
-			hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
-		}
-		if (hex.length !== 6) { return '#ffffff'; }
-		var r = parseInt(hex.slice(0, 2), 16);
-		var g = parseInt(hex.slice(2, 4), 16);
-		var b = parseInt(hex.slice(4, 6), 16);
-		var yiq = (r * 299 + g * 587 + b * 114) / 1000;
-		return yiq >= 150 ? '#1a1a1a' : '#ffffff';
+		hex = String(hex || '').replace(/^#/, '').trim();
+		if (hex.length === 3) { hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2]; }
+		if (!/^[0-9a-fA-F]{6}$/.test(hex)) { return '#ffffff'; }
+		// WCAG relative luminance — port of consentinel_contrast_color() (PHP)
+		// and contrastColor() in Cloud's packages/shared. Three copies; keep
+		// them byte-equivalent. Picks whichever text color gives the higher
+		// WCAG ratio: soft black wherever it reaches 4.5:1, pure black only on
+		// the mid-tones where it cannot. Floor 4.50:1 over every color.
+		function lin(c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+		function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+		var l = lum(parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16));
+		function ratio(lt) { return (Math.max(l, lt) + 0.05) / (Math.min(l, lt) + 0.05); }
+		var soft = ratio(lum(26, 26, 26)), white = ratio(1);
+		if (Math.max(soft, white) >= 4.5) { return soft >= white ? '#1a1a1a' : '#ffffff'; }
+		return ratio(0) >= white ? '#000000' : '#ffffff';
 	}
 
 	function updateAccent() {

@@ -1,10 +1,11 @@
 <?php
 /**
  * Plugin Name: Consentinel Cookie Consent
- * Plugin URI:  https://slistudios.com/apps/consentinel
+ * Plugin URI:  https://consentinel.co
  * Description: CIPA-focused cookie consent that blocks non-essential trackers before consent, with a local banner, scanner, GPC, and optional Cloud sync.
- * Version:     0.2.80
+ * Version:     0.2.81
  * Author:      sliStudios Web Development
+ * Author URI:  https://slistudios.com
  * License:     GPL-2.0-or-later
  * Text Domain: consentinel-cookie-consent
  * Requires PHP: 7.4
@@ -19,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * TWO ACTIVE COPIES OF THIS PLUGIN IS A FATAL, NOT A CONFLICT — and this bail
  * is what turns it back into a conflict.
  *
- * Everything below `require_once`s 16 files declaring 16 classes. `require_once`
+ * Everything below `require_once`s 17 files declaring 17 classes. `require_once`
  * de-duplicates by FILE PATH, so two plugin FOLDERS are two paths and both
  * load: `PHP Fatal error: Cannot redeclare class Consentinel\Consent`, exit
  * 255. The site white-screens. Proven 2026-08-17.
@@ -78,7 +79,7 @@ if ( defined( 'CONSENTINEL_VERSION' ) ) {
 	return;
 }
 
-define( 'CONSENTINEL_VERSION', '0.2.80' );
+define( 'CONSENTINEL_VERSION', '0.2.81' );
 define( 'CONSENTINEL_FILE', __FILE__ );
 define( 'CONSENTINEL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CONSENTINEL_URL', plugin_dir_url( __FILE__ ) );
@@ -86,6 +87,7 @@ define( 'CONSENTINEL_URL', plugin_dir_url( __FILE__ ) );
 require_once CONSENTINEL_DIR . 'includes/trackers.php';
 require_once CONSENTINEL_DIR . 'includes/blind-spots.php';
 require_once CONSENTINEL_DIR . 'includes/class-bridge.php';
+require_once CONSENTINEL_DIR . 'includes/class-cloud-policy.php';
 require_once CONSENTINEL_DIR . 'includes/class-bridge-rest.php';
 require_once CONSENTINEL_DIR . 'includes/class-bridge-admin.php';
 require_once CONSENTINEL_DIR . 'includes/class-settings.php';

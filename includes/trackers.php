@@ -8,7 +8,16 @@
  *   - patterns:   regex fragments (without delimiters) used to detect the tracker
  *                 in HTML/JS source. Patterns are case-insensitive.
  *   - cookies:    representative cookie name prefixes set by this tracker
- *   - data:       short human-readable description of personal data exposed
+ *   - data:       short human-readable description of personal data exposed.
+ *                 PUBLIC COPY, not an admin hint: Cloud's cookie-policy
+ *                 generator (apps/dashboard/lib/policy.ts) prints it verbatim
+ *                 in the customer's published cookie policy. Describe WHAT
+ *                 DATA MOVES and nothing more — never a consent or legal
+ *                 conclusion ("usually consent-exempt", "can be consentless",
+ *                 "GDPR concern"). That varies by jurisdiction and is not ours
+ *                 to state in a document a business publishes as its own.
+ *                 Cloud's tests/e2e/catalog-copy.spec.ts refuses that wording
+ *                 in the generated catalog.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -169,7 +178,7 @@ function consentinel_tracker_catalog(): array {
 			'category' => 'functional',
 			'patterns' => [ 'fonts\.googleapis\.com', 'fonts\.gstatic\.com' ],
 			'cookies'  => [],
-			'data'     => 'Visitor IP exposed to Google on font fetch (GDPR concern in EU).',
+			'data'     => 'Web-font delivery; transmits visitor IP and referrer to Google when font files are fetched.',
 		],
 		[
 			// Necessary, not functional: site owners deploy reCAPTCHA to protect
@@ -240,7 +249,7 @@ function consentinel_tracker_catalog(): array {
 			'category' => 'analytics',
 			'patterns' => [ 'matomo\.js', 'piwik\.js' ],
 			'cookies'  => [ '_pk_id', '_pk_ses', '_pk_ref' ],
-			'data'     => 'Behavioral analytics (self-host can be consentless if anonymized).',
+			'data'     => 'Behavioral analytics: page views, events and a visitor identifier, sent to the site\'s own or Matomo\'s hosted instance.',
 		],
 		[
 			'id'       => 'cloudflare-insights',
@@ -249,7 +258,7 @@ function consentinel_tracker_catalog(): array {
 			'category' => 'analytics',
 			'patterns' => [ 'static\.cloudflareinsights\.com/beacon' ],
 			'cookies'  => [],
-			'data'     => 'Cookieless analytics; usually consent-exempt.',
+			'data'     => 'Page-view and performance measurement via a beacon; sets no cookies and uses no browser storage.',
 		],
 		[
 			'id'       => 'pagesense',
@@ -677,14 +686,41 @@ function consentinel_data_profiles(): array {
 }
 
 /**
- * Pick a legible text color (near-black or white) to place on top of a solid
- * background color. Used for the primary "Accept" button, whose background is
- * the admin-chosen accent: a light/white accent needs dark text, a dark accent
- * needs white — otherwise the label can vanish (white-on-white). Uses the YIQ
- * perceived-brightness formula.
+ * WCAG 2.x relative luminance (0–1) of an sRGB triple. Port of
+ * relativeLuminance() in Cloud's packages/shared — keep the two in step.
+ *
+ * @param int $r Red 0–255.
+ * @param int $g Green 0–255.
+ * @param int $b Blue 0–255.
+ * @return float
+ */
+function consentinel_relative_luminance( int $r, int $g, int $b ): float {
+	$lin = static function ( int $c ): float {
+		$v = $c / 255;
+		return $v <= 0.03928 ? $v / 12.92 : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+	};
+	return 0.2126 * $lin( $r ) + 0.7152 * $lin( $g ) + 0.0722 * $lin( $b );
+}
+
+/**
+ * Pick a legible text color to place on top of a solid background color. Used
+ * for the primary "Accept" button (background = the admin-chosen accent) and
+ * for text on the banner background — otherwise a label can vanish
+ * (white-on-white).
+ *
+ * Picks whichever text color gives the HIGHER WCAG contrast ratio: the soft
+ * black #1a1a1a wherever it reaches AA (4.5:1), pure #000000 only on the narrow
+ * band of mid-tones where the soft black cannot. Measured over every 24-bit
+ * color the floor is 4.50:1 — exactly the AA line, by construction — so AA
+ * body-text contrast on any color an admin can pick. Port of contrastColor() in Cloud's packages/shared; the admin preview's
+ * JS carries a third copy. Keep all three byte-equivalent.
+ *
+ * REPLACES a YIQ brightness threshold (>= 150), which was a light-or-dark
+ * guess rather than a contrast computation and bottomed out at 1.37:1 on
+ * bright green, missing AA on 28.5% of backgrounds.
  *
  * @param string $hex Background color as #rgb or #rrggbb (with or without '#').
- * @return string '#1a1a1a' for light backgrounds, '#ffffff' for dark ones.
+ * @return string '#1a1a1a', '#000000' or '#ffffff'.
  */
 function consentinel_contrast_color( string $hex ): string {
 	$hex = ltrim( trim( $hex ), '#' );
@@ -694,11 +730,20 @@ function consentinel_contrast_color( string $hex ): string {
 	if ( strlen( $hex ) !== 6 || ! ctype_xdigit( $hex ) ) {
 		return '#ffffff'; // matches the prior hardcoded default
 	}
-	$r   = hexdec( substr( $hex, 0, 2 ) );
-	$g   = hexdec( substr( $hex, 2, 2 ) );
-	$b   = hexdec( substr( $hex, 4, 2 ) );
-	$yiq = ( $r * 299 + $g * 587 + $b * 114 ) / 1000;
-	return $yiq >= 150 ? '#1a1a1a' : '#ffffff';
+	$l     = consentinel_relative_luminance(
+		(int) hexdec( substr( $hex, 0, 2 ) ),
+		(int) hexdec( substr( $hex, 2, 2 ) ),
+		(int) hexdec( substr( $hex, 4, 2 ) )
+	);
+	$ratio = static function ( float $lt ) use ( $l ): float {
+		return ( max( $l, $lt ) + 0.05 ) / ( min( $l, $lt ) + 0.05 );
+	};
+	$soft  = $ratio( consentinel_relative_luminance( 26, 26, 26 ) );
+	$white = $ratio( 1.0 );
+	if ( max( $soft, $white ) >= 4.5 ) {
+		return $soft >= $white ? '#1a1a1a' : '#ffffff';
+	}
+	return $ratio( 0.0 ) >= $white ? '#000000' : '#ffffff';
 }
 
 /**

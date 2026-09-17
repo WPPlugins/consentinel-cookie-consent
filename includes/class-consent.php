@@ -120,18 +120,31 @@ class Consent {
 		}
 		$clean['necessary'] = 1;
 
-		// If the browser sent Sec-GPC: 1, force opt-out regardless of what
-		// the client posted — the signal is legally binding under CPRA.
-		if ( self::has_gpc() ) {
-			foreach ( $clean as $k => $_v ) {
-				if ( $k !== 'necessary' ) {
-					$clean[ $k ] = 0;
-				}
-			}
-			if ( $method === 'banner' || $method === 'accept-all' ) {
-				$method = 'gpc-override';
-			}
-		}
+		// GPC is RECORDED here, never enforced here — port of Cloud's
+		// resolveGpc() (2026-08-21). Until 0.2.81 this branch zeroed every
+		// non-necessary category whenever Sec-GPC: 1 was present, on the
+		// theory that the signal is binding. By the time this POST lands,
+		// banner.js has already apply()'d the visitor's choice — the cookie is
+		// written and the trackers are running — so the rewrite enforced
+		// nothing and made the evidence contradict the page: a GPC visitor who
+		// opened preferences and granted Analytics was stored as an all-zeros
+		// row. For a product whose claim is PROVABLE consent that is the worst
+		// direction. CPRA §1798.135(b)(1) binds the business's CONDUCT, and
+		// §7025(c)(6) expressly contemplates a consumer consenting after a
+		// signal; neither is satisfied by rewriting a log entry. Enforcement
+		// lives in the browser, where it always did.
+		//
+		// So: `choices` = what the browser applied, always. The two signal
+		// channels are stored SIDE BY SIDE and never merged — the header
+		// (`gpc`) and the client's navigator.globalPrivacyControl
+		// (`gpc_signal`, NULL when not reported; Cloud measured them
+		// disagreeing on roughly a quarter of real GPC events, and the gap is
+		// the enforcement hole) — and a non-necessary grant beside a signal on
+		// EITHER channel is flagged 'gpc-override' for ANY method, so the
+		// conflict is queryable instead of concealed.
+		$gpc_header = self::has_gpc();
+		$gpc_signal = self::read_client_gpc( $req->get_param( 'gpc_signal' ) );
+		$method     = self::resolve_gpc_method( $method, $clean, $gpc_header, $gpc_signal );
 
 		global $wpdb;
 		$table = $wpdb->prefix . self::LOG_TABLE;
@@ -144,6 +157,11 @@ class Consent {
 				'method'       => $method,
 				'choices'      => wp_json_encode( $clean ),
 				'jurisdiction' => self::detect_jurisdiction(),
+				'gpc'          => $gpc_header ? 1 : 0,
+				// NULL means NOT REPORTED (an older cached banner.js, or a
+				// non-boolean value). Defaulting to 0 would assert the browser
+				// was asked and said no — the same falsification, inverted.
+				'gpc_signal'   => null === $gpc_signal ? null : ( $gpc_signal ? 1 : 0 ),
 			]
 		);
 
@@ -331,20 +349,62 @@ class Consent {
 	}
 
 	/**
-	 * The Sec-GPC signal is a single byte, "1", never stored or output —
+	 * The Sec-GPC signal is a single byte, "1". The raw header is never output;
+	 * what record() stores is this boolean (the `gpc` column, 0.2.81+).
 	 * sanitize_text_field() is applied directly at the read (satisfying the
 	 * sniff) and the comparison is against its result. sanitize_text_field()
 	 * trims control characters (PHP's trim() default charlist includes NUL),
 	 * so a smuggled "1\x00" collapses to "1" and reads as GPC-on here, same
-	 * as a genuine "1". That is deliberate, not an oversight: this signal
-	 * only ever makes consent MORE restrictive (record() zeroes every
-	 * non-necessary category when it is true), so a malformed value that
-	 * happens to sanitize down to "1" can only push a visitor toward the
-	 * privacy-protective outcome, never the reverse. See
+	 * as a genuine "1". That is deliberate, not an oversight: since 0.2.81
+	 * this signal ENFORCES nothing (record() no longer rewrites choices — see
+	 * resolve_gpc_method()); it is an observation stored on the visitor's OWN
+	 * row, and at most it flags that visitor's own grant as 'gpc-override'.
+	 * A malformed value that sanitizes down to "1" can therefore only make
+	 * one visitor's own record read as more GPC-signalled than it was — it
+	 * affects nobody else and unlocks nothing. See
 	 * dev/tests/test-consent-write.php for the pinned behavior.
 	 */
 	public static function has_gpc(): bool {
 		return '1' === sanitize_text_field( wp_unslash( $_SERVER['HTTP_SEC_GPC'] ?? '' ) );
+	}
+
+	/**
+	 * The client-reported navigator.globalPrivacyControl, or null when the
+	 * client reported nothing usable. Only a JSON boolean counts: a string,
+	 * a number or an array is NOT a claim about the browser and must not be
+	 * coerced into one — null keeps "not reported" distinct from "said no".
+	 *
+	 * @param mixed $v Raw request param.
+	 */
+	public static function read_client_gpc( $v ): ?bool {
+		return is_bool( $v ) ? $v : null;
+	}
+
+	/**
+	 * Flag a GPC conflict without changing what was chosen. A non-necessary
+	 * category granted while a GPC signal is present on EITHER channel is
+	 * recorded as 'gpc-override' whatever method the client named — the
+	 * visitor overrode their own signal, and that is the fact worth keeping
+	 * queryable. Everything else passes through untouched. Pure; pinned over
+	 * every channel combination in dev/tests/test-consent-write.php so it
+	 * cannot drift from Cloud's resolveGpc().
+	 *
+	 * @param string    $method  Client-named method, already cleaned.
+	 * @param array     $choices Cleaned category map (1/0).
+	 * @param bool      $header  Sec-GPC: 1 was present.
+	 * @param bool|null $signal  Client-reported navigator.globalPrivacyControl, or null.
+	 */
+	public static function resolve_gpc_method( string $method, array $choices, bool $header, ?bool $signal ): string {
+		$signalled = $header || true === $signal;
+		if ( ! $signalled ) {
+			return $method;
+		}
+		foreach ( $choices as $cat => $on ) {
+			if ( 'necessary' !== $cat && 1 === (int) $on ) {
+				return 'gpc-override';
+			}
+		}
+		return $method;
 	}
 
 	/**
@@ -687,6 +747,8 @@ class Consent {
 			method varchar(32) NOT NULL,
 			choices text NOT NULL,
 			jurisdiction varchar(16) NOT NULL,
+			gpc tinyint(1) DEFAULT NULL,
+			gpc_signal tinyint(1) DEFAULT NULL,
 			PRIMARY KEY (id),
 			KEY ip_hash (ip_hash),
 			KEY created_at (created_at)

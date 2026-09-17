@@ -365,7 +365,10 @@
 			return fetch(data.restUrl, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ choices: state, method: method }),
+				// gpc_signal is the CLIENT channel (navigator.globalPrivacyControl);
+				// the server records the Sec-GPC header beside it and never merges
+				// the two — see Consent::record().
+				body: JSON.stringify({ choices: state, method: method, gpc_signal: gpcSignal }),
 				keepalive: true // survive a reload triggered immediately after
 			}).then(function (res) {
 				if (res.ok) {

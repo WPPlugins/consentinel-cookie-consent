@@ -391,7 +391,7 @@ class Admin {
 		global $wpdb;
 		$table = $wpdb->prefix . Consent::LOG_TABLE;
 		$rows  = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT created_at, jurisdiction, method, choices, ip_hash, ua_hash FROM %i ORDER BY id DESC', $table ),
+			$wpdb->prepare( 'SELECT created_at, jurisdiction, method, choices, gpc, gpc_signal, ip_hash, ua_hash FROM %i ORDER BY id DESC', $table ),
 			ARRAY_A
 		);
 
@@ -402,7 +402,11 @@ class Admin {
 		$out  = fopen( 'php://output', 'w' );
 		$cats = array_keys( consentinel_category_labels() );
 
-		$header = array_merge( [ 'created_at_utc', 'jurisdiction', 'method' ], $cats, [ 'ip_hash', 'ua_hash' ] );
+		// gpc = the Sec-GPC request header; gpc_signal = the browser's own
+		// navigator.globalPrivacyControl as the client reported it. Kept as two
+		// columns because they disagree in the field, and a blank (NULL) means
+		// the row predates 0.2.81 or the client did not report — never "no".
+		$header = array_merge( [ 'created_at_utc', 'jurisdiction', 'method' ], $cats, [ 'gpc', 'gpc_signal', 'ip_hash', 'ua_hash' ] );
 		fputcsv( $out, $header );
 
 		foreach ( $rows as $r ) {
@@ -411,6 +415,8 @@ class Admin {
 			foreach ( $cats as $cat ) {
 				$line[] = isset( $choices[ $cat ] ) ? (int) $choices[ $cat ] : '';
 			}
+			$line[] = null === $r['gpc'] ? '' : (int) $r['gpc'];
+			$line[] = null === $r['gpc_signal'] ? '' : (int) $r['gpc_signal'];
 			$line[] = $r['ip_hash'];
 			$line[] = $r['ua_hash'];
 			fputcsv( $out, $line );
@@ -669,9 +675,19 @@ class Admin {
 			$notices[] = __( 'Consent log cleared.', 'consentinel-cookie-consent' );
 		}
 
+		if ( ! $notices ) {
+			return;
+		}
+		// One fixed bottom-right stack (admin.css .cg-toast-stack). It used to
+		// echo straight into page flow under the header, which the card styling
+		// made look like a misplaced notice bar. Stays in DOM order here so
+		// role="status" announces it; admin.js auto-dismisses after a few
+		// seconds and keeps the × for anyone who wants it gone sooner.
+		echo '<div class="cg-toast-stack" aria-label="' . esc_attr__( 'Notifications', 'consentinel-cookie-consent' ) . '">';
 		foreach ( $notices as $notice ) {
 			echo '<div class="cg-toast cg-toast--success" role="status" aria-live="polite"><p>' . esc_html( $notice ) . '</p><button type="button" class="cg-toast__close" aria-label="' . esc_attr__( 'Dismiss notice', 'consentinel-cookie-consent' ) . '"><span aria-hidden="true">&times;</span></button></div>';
 		}
+		echo '</div>';
 	}
 
 	/**
@@ -752,6 +768,8 @@ class Admin {
 								<span class="cg-toggle__text"><?php esc_html_e( 'Block third-party trackers before the visitor consents.', 'consentinel-cookie-consent' ); ?></span>
 							</label>
 							<span class="cg-toggle__status" aria-live="polite"></span>
+							<details class="cg-help">
+								<summary><?php esc_html_e( 'About this setting', 'consentinel-cookie-consent' ); ?></summary>
 							<p class="description">
 								<?php
 								echo wp_kses(
@@ -764,6 +782,7 @@ class Admin {
 								);
 								?>
 							</p>
+							</details>
 						</td>
 					</tr>
 					<tr>
@@ -775,6 +794,8 @@ class Admin {
 								<span class="cg-toggle__text"><?php esc_html_e( 'Also stop tracker scripts that plugins print directly into the page.', 'consentinel-cookie-consent' ); ?></span>
 							</label>
 							<span class="cg-toggle__status" aria-live="polite"></span>
+							<details class="cg-help">
+								<summary><?php esc_html_e( 'About this setting', 'consentinel-cookie-consent' ); ?></summary>
 							<p class="description">
 								<?php
 								echo wp_kses(
@@ -791,6 +812,7 @@ class Admin {
 								);
 								?>
 							</p>
+							</details>
 						</td>
 					</tr>
 				</table>
@@ -877,6 +899,8 @@ class Admin {
 									<span class="cg-toggle__text"><?php esc_html_e( 'Block third-party trackers before the visitor consents.', 'consentinel-cookie-consent' ); ?></span>
 								</label>
 								<span class="cg-toggle__status" aria-live="polite"></span>
+								<details class="cg-help">
+									<summary><?php esc_html_e( 'About this setting', 'consentinel-cookie-consent' ); ?></summary>
 								<p class="description">
 									<?php
 									echo wp_kses(
@@ -889,6 +913,7 @@ class Admin {
 									);
 									?>
 								</p>
+								</details>
 							</td>
 						</tr>
 						<tr>
@@ -900,6 +925,8 @@ class Admin {
 									<span class="cg-toggle__text"><?php esc_html_e( 'Also stop tracker scripts that plugins print directly into the page.', 'consentinel-cookie-consent' ); ?></span>
 								</label>
 								<span class="cg-toggle__status" aria-live="polite"></span>
+								<details class="cg-help">
+									<summary><?php esc_html_e( 'About this setting', 'consentinel-cookie-consent' ); ?></summary>
 								<p class="description">
 									<?php
 									echo wp_kses(
@@ -916,6 +943,7 @@ class Admin {
 									);
 									?>
 								</p>
+								</details>
 							</td>
 						</tr>
 						<tr>
@@ -966,6 +994,8 @@ class Admin {
 									<span class="cg-toggle__text"><?php esc_html_e( 'Send Google Consent Mode v2 signals (gtag consent + dataLayer)', 'consentinel-cookie-consent' ); ?></span>
 								</label>
 								<span class="cg-toggle__status" aria-live="polite"></span>
+								<details class="cg-help">
+									<summary><?php esc_html_e( 'About this setting', 'consentinel-cookie-consent' ); ?></summary>
 								<p class="description">
 									<?php
 									echo wp_kses(
@@ -978,6 +1008,7 @@ class Admin {
 									);
 									?>
 								</p>
+								</details>
 							</td>
 						</tr>
 					</table>
@@ -1500,8 +1531,8 @@ class Admin {
 		?>
 		<?php $this->render_autoblock_warning( true ); ?>
 
-		<div class="notice notice-info inline" style="margin: 12px 0">
-			<p style="margin:8px 0"><strong><?php esc_html_e( 'How detection works', 'consentinel-cookie-consent' ); ?></strong></p>
+		<details class="cg-disclosure cg-disclosure--info">
+			<summary><?php esc_html_e( 'How detection works', 'consentinel-cookie-consent' ); ?></summary>
 			<?php if ( $cloud_locked ) : ?>
 				<?php
 				/*
@@ -1530,7 +1561,7 @@ class Admin {
 					<?php esc_html_e( 'Both steps run automatically once a week and after activation. Source scan also auto-triggers a live check, so you only need one click. Re-run manually any time after changing plugin configs.', 'consentinel-cookie-consent' ); ?>
 				</p>
 			<?php endif; ?>
-		</div>
+		</details>
 
 		<?php
 		/**
@@ -1603,8 +1634,8 @@ class Admin {
 		endforeach;
 		?>
 
-		<div class="notice notice-warning inline" style="margin: 12px 0">
-			<p style="margin:8px 0"><strong><?php esc_html_e( 'This scan is a discovery aid, not a complete legal audit.', 'consentinel-cookie-consent' ); ?></strong></p>
+		<details class="cg-disclosure cg-disclosure--warning">
+			<summary><?php esc_html_e( 'This scan is a discovery aid, not a complete legal audit.', 'consentinel-cookie-consent' ); ?></summary>
 			<p style="margin:0 0 8px">
 				<?php
 				printf(
@@ -1617,7 +1648,7 @@ class Admin {
 			<p style="margin:0">
 				<?php esc_html_e( 'Use these results to help build and gate your tracker inventory — but verify GTM-loaded and multi-page trackers separately, and have your counsel confirm your overall compliance. California\'s CIPA (and CCPA/CPRA) — plus GDPR/ePrivacy for EU visitors — require you to know your trackers and block non-essential ones before consent; no scan alone discharges that duty.', 'consentinel-cookie-consent' ); ?>
 			</p>
-		</div>
+		</details>
 
 		<form method="post" action="">
 			<?php wp_nonce_field( 'consentinel_save' ); ?>
@@ -2076,7 +2107,7 @@ class Admin {
 		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, created_at, ip_hash, method, choices, jurisdiction FROM %i ORDER BY id DESC LIMIT %d OFFSET %d',
+				'SELECT id, created_at, ip_hash, method, choices, jurisdiction, gpc, gpc_signal FROM %i ORDER BY id DESC LIMIT %d OFFSET %d',
 				$table,
 				$per_page,
 				$offset
@@ -2107,6 +2138,7 @@ class Admin {
 						<th style="width:100px"><?php esc_html_e( 'Region', 'consentinel-cookie-consent' ); ?></th>
 						<th style="width:120px"><?php esc_html_e( 'Method', 'consentinel-cookie-consent' ); ?></th>
 						<th><?php esc_html_e( 'Choices', 'consentinel-cookie-consent' ); ?></th>
+						<th style="width:110px" title="<?php esc_attr_e( 'Sec-GPC header / browser signal as the page reported it. A dash means not reported (or a row from before 0.2.81) — never "no".', 'consentinel-cookie-consent' ); ?>"><?php esc_html_e( 'GPC', 'consentinel-cookie-consent' ); ?></th>
 						<th style="width:100px"><?php esc_html_e( 'IP hash', 'consentinel-cookie-consent' ); ?></th>
 					</tr>
 				</thead>
@@ -2124,6 +2156,13 @@ class Admin {
 							<td><code><?php echo esc_html( $r->jurisdiction ); ?></code></td>
 							<td><code><?php echo esc_html( $r->method ); ?></code></td>
 							<td><?php echo esc_html( implode( ' · ', $summary ) ); ?></td>
+							<td><code><?php
+								// Header / client, each: 1, 0, or "–" for NULL (not reported).
+								$gpc_cell = static function ( $v ): string {
+									return null === $v ? '–' : ( (int) $v ? '1' : '0' );
+								};
+								echo esc_html( $gpc_cell( $r->gpc ) . ' / ' . $gpc_cell( $r->gpc_signal ) );
+							?></code></td>
 							<td><code><?php echo esc_html( substr( $r->ip_hash, 0, 8 ) ); ?>…</code></td>
 						</tr>
 					<?php endforeach; ?>

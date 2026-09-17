@@ -7,11 +7,33 @@
 	// First-party action feedback is rendered as compact, dismissible toasts
 	// instead of a persistent wp-admin notice bar. Third-party notices are
 	// removed only on the Consentinel screen in class-admin.php.
-	document.querySelectorAll('.cg-toast__close').forEach(function (button) {
-		button.addEventListener('click', function () {
-			var toast = button.closest('.cg-toast');
-			if (toast) toast.remove();
-		});
+	// They auto-dismiss after a few seconds; hovering or focusing one holds it
+	// (a reader mid-sentence must not have it pulled away), and the × still
+	// removes it at once. The stack itself goes when its last toast does.
+	var TOAST_MS = 7000;
+	function removeToast(toast) {
+		if (!toast || toast.classList.contains('is-leaving')) return;
+		var stack = toast.parentNode;
+		toast.classList.add('is-leaving');
+		window.setTimeout(function () {
+			if (toast.parentNode) toast.parentNode.removeChild(toast);
+			if (stack && stack.classList.contains('cg-toast-stack') && !stack.querySelector('.cg-toast')) {
+				stack.parentNode.removeChild(stack);
+			}
+		}, 200);
+	}
+	document.querySelectorAll('.cg-toast').forEach(function (toast) {
+		var timer = window.setTimeout(function () { removeToast(toast); }, TOAST_MS);
+		var hold = function () { window.clearTimeout(timer); };
+		var release = function () { timer = window.setTimeout(function () { removeToast(toast); }, TOAST_MS); };
+		toast.addEventListener('mouseenter', hold);
+		toast.addEventListener('focusin', hold);
+		toast.addEventListener('mouseleave', release);
+		toast.addEventListener('focusout', release);
+		var close = toast.querySelector('.cg-toast__close');
+		if (close) {
+			close.addEventListener('click', function () { window.clearTimeout(timer); removeToast(toast); });
+		}
 	});
 
 	// Instant-save toggle switches (saved over admin-ajax, no page reload).

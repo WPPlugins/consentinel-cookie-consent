@@ -11,7 +11,7 @@
 	// In an unstaged checkout the placeholder survives verbatim, which
 	// reportVersion() reads as "unknown" and stays silent — dev installs raise
 	// no reports.
-	var SCRIPT_VERSION = '0.2.77';
+	var SCRIPT_VERSION = '0.2.81';
 	var RETRY_DELAYS = [400, 1500];
 
 	// Retry policy for a consent write, as a PURE function of (status, attempt)
@@ -365,7 +365,10 @@
 			return fetch(data.restUrl, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ choices: state, method: method }),
+				// gpc_signal is the CLIENT channel (navigator.globalPrivacyControl);
+				// the server records the Sec-GPC header beside it and never merges
+				// the two — see Consent::record().
+				body: JSON.stringify({ choices: state, method: method, gpc_signal: gpcSignal }),
 				keepalive: true // survive a reload triggered immediately after
 			}).then(function (res) {
 				if (res.ok) {

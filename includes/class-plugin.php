@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Plugin {
 
-	const DB_VERSION     = '2';
+	const DB_VERSION     = '3'; // 3: gpc + gpc_signal columns on the log (0.2.81)
 	const DB_VERSION_KEY = 'consentinel_db_version';
 
 	protected static $instance;
@@ -21,6 +21,9 @@ class Plugin {
 
 	public function boot(): void {
 		( new Frontend() )->hooks();
+		// Registered regardless of bridge status: the hosted policy is keyed
+		// by domain, so a Cloud site with a manual snippet gets it too.
+		Cloud_Policy::register();
 		if ( is_admin() ) {
 			( new Admin() )->hooks();
 			Bridge_Admin::hooks();

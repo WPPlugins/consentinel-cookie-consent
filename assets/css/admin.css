@@ -65,7 +65,7 @@
 	color: var(--cg-c-fg);
 	font-size: 0.9em;
 	max-width: 600px;
-	background-color: var(--cg-c-muted);
+	background-color: var(--cg-c-bg);
 	padding: 10px 12px;
 	border: 0.5px solid var(--cg-c-border);
 	border-radius: var(--cg-radius-sm);
@@ -739,13 +739,41 @@
 /* Completed actions should be confirmatory, not become another banner the
    operator learns to ignore. The body selector also styles bridge feedback
    emitted by WordPress before the page callback begins. */
+/* Toasts live in a fixed bottom-right stack, above wp-admin's own chrome
+   (its menu/adminbar sit at z-index 9990–99999). Width is capped so a long
+   notice wraps instead of spanning the screen; on phones the stack spans the
+   bottom edge. Slide-in is skipped when the visitor asked for reduced motion. */
+.cg-toast-stack {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 100001;
+	display: grid;
+	gap: 10px;
+	width: min(420px, calc(100vw - 32px));
+	pointer-events: none; /* the gaps between toasts must not eat clicks */
+}
+.cg-toast-stack .cg-toast { pointer-events: auto; }
+@keyframes cg-toast-in {
+	from { opacity: 0; transform: translateY(12px); }
+	to   { opacity: 1; transform: none; }
+}
+.cg-toast-stack .cg-toast { animation: cg-toast-in .22s ease-out; }
+.cg-toast-stack .cg-toast.is-leaving { opacity: 0; transform: translateY(8px); transition: opacity .18s ease-in, transform .18s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+	.cg-toast-stack .cg-toast { animation: none; }
+	.cg-toast-stack .cg-toast.is-leaving { transition: none; }
+}
+@media only screen and (max-width: 782px) {
+	.cg-toast-stack { right: 12px; bottom: 12px; left: 12px; width: auto; }
+}
+
 .toplevel_page_consentinel .cg-toast,
 .cg-admin .cg-toast {
 	display: flex;
 	align-items: flex-start;
 	gap: 12px;
-	max-width: 760px;
-	margin: 0 0 16px;
+	margin: 0;
 	padding: 12px 14px 12px 16px;
 	border: 1px solid #b7dfcb;
 	border-left: 4px solid #059669;
@@ -814,7 +842,84 @@
 .cg-admin .notice.inline p { line-height: 1.5; }
 .cg-admin h2 { color: var(--cg-c-fg-strong); font-family: var(--cg-font-heading, var(--cg-font-body)); font-weight: 650; }
 .cg-admin h3 { color: var(--cg-c-fg-strong); }
-.cg-admin p.description { color: var(--cg-c-muted-fg); background: var(--cg-c-muted); border-color: var(--cg-c-border); line-height: 1.45; }
+/* Navy, not slate: #64748b on the #f2f0e9 sand panel measured 4.17:1 at
+   this size — under AA. The rule near the top of this file already set
+   var(--cg-c-fg) (13.85:1); this later rule was silently overriding it. */
+/* Paper (#fafaf8), the page canvas, rather than the sand panel — operator's
+   call 2026-09-16: on the white card it still reads as a box, without the
+   tinted panel competing with the control beside it. Navy on it is 14.6:1. */
+.cg-admin p.description { color: var(--cg-c-fg); background: var(--cg-c-bg); border-color: var(--cg-c-border); line-height: 1.45; }
+
+/* ---------- Disclosures ----------
+   Long explanatory copy collapses behind a native <details>, so a screen
+   reads as controls first and prose on demand. Two kinds:
+   .cg-disclosure — a tab-level callout (info / warning), keeps the colored
+                    left bar the notice had so its severity survives collapse.
+   .cg-help       — a field's "About this setting"; only descriptions long
+                    enough to crowd the control are wrapped (class-admin.php),
+                    short hints stay inline. Native element: keyboard, screen
+                    readers and find-in-page all work with no script. */
+.cg-admin .cg-disclosure {
+	margin: 12px 0;
+	border-left: 4px solid var(--cg-c-border);
+	border-radius: 0 var(--cg-radius-sm) var(--cg-radius-sm) 0;
+	background: var(--cg-c-surface);
+	box-shadow: 0 1px 0 rgba(14, 33, 72, .04);
+}
+.cg-admin .cg-disclosure--info { border-left-color: #2271b1; }
+.cg-admin .cg-disclosure--warning { border-left-color: #dba617; }
+.cg-admin .cg-disclosure > summary {
+	cursor: pointer;
+	padding: 12px 16px;
+	font-weight: 650;
+	color: var(--cg-c-fg-strong);
+	list-style: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.cg-admin .cg-disclosure > summary::-webkit-details-marker { display: none; }
+.cg-admin .cg-disclosure > summary::before,
+.cg-admin .cg-help > summary::before {
+	content: "";
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform .15s ease;
+	opacity: .7;
+}
+.cg-admin .cg-disclosure[open] > summary::before,
+.cg-admin .cg-help[open] > summary::before { transform: rotate(45deg); }
+.cg-admin .cg-disclosure > summary:focus-visible,
+.cg-admin .cg-help > summary:focus-visible { outline: 2px solid var(--cg-c-ring); outline-offset: 2px; border-radius: var(--cg-radius-sm); }
+/* Padding, not margin: the paragraphs inside carry inline margin styles from
+   their notice days, and an inline style beats any selector here. */
+.cg-admin .cg-disclosure > p { padding: 0 16px; line-height: 1.5; color: var(--cg-c-fg); }
+.cg-admin .cg-disclosure > p:last-child { padding-bottom: 12px; }
+
+.cg-admin .cg-help { margin: 6px 0 0; max-width: 600px; }
+.cg-admin .cg-help > summary {
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 0;
+	font-size: 0.9em;
+	color: var(--cg-c-muted-fg);
+	list-style: none;
+}
+.cg-admin .cg-help > summary::-webkit-details-marker { display: none; }
+.cg-admin .cg-help > summary:hover { color: var(--cg-c-fg); }
+.cg-admin .cg-help[open] > summary { color: var(--cg-c-fg); }
+.cg-admin .cg-help > p.description { margin-top: 6px; }
+.cg-admin .cg-help > p.description + p.description { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+	.cg-admin .cg-disclosure > summary::before,
+	.cg-admin .cg-help > summary::before { transition: none; }
+}
 
 /* Tables remain semantic HTML for screen readers and copy/paste. The wrapper
    makes their dense evidence readable on narrow wp-admin screens instead of
