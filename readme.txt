@@ -4,7 +4,7 @@ Tags: cookies, consent, cipa, ccpa, gdpr
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.81
+Stable tag: 0.2.82
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -163,6 +163,18 @@ When the visitor consents to analytics, Consentinel rewrites the tag into a real
 When the visitor's browser exposes `navigator.globalPrivacyControl === true`, Consentinel treats it as a deemed opt-out under CPRA §1798.135(b)(1): All non-essential categories are switched off in the browser before anything loads, the banner is suppressed, and the consent log records `method = "gpc"`. The visitor can still open preferences and change that. The log records **what the browser actually applied** — never a corrected version of it — with both GPC channels stored beside the choice: The `Sec-GPC` request header (`gpc`) and the browser's own signal as the page reported it (`gpc_signal`; blank when not reported). A non-essential category granted while either signal is present is recorded as `method = "gpc-override"`, so a visitor overriding their own signal is visible in the log instead of being silently rewritten into a decline.
 
 == Changelog ==
+
+= 0.2.82 =
+* **Fixed: Elementor's YouTube video widget no longer contacts YouTube before consent.** It loads YouTube's player script in a way the blocker did not catch; it now waits for consent like every other YouTube embed. Scripts that other plugins add the same way are now caught too.
+* **New: Blocked embeds show a placeholder with an "Allow cookies" button.** Instead of an empty box, a blocked embedded video, map or booking widget names itself and lets the visitor allow just that category of cookies; it then loads in place, without reloading the page. Accepting all cookies also loads held embeds in place, and withdrawing consent empties them immediately.
+* **Changed: Vimeo, Google Maps and Calendly embeds are blocked until consent by default.** They show the placeholder until the visitor allows Functional cookies. To let them load freely, set them to "Never block" on the Tracker scan tab.
+* **Changed: YouTube embeds in privacy-enhanced mode (youtube-nocookie.com) now need Functional consent instead of Marketing consent.** They are listed separately from regular YouTube embeds and still wait for consent by default.
+* **New: The Google Maps JavaScript API is listed separately from embedded maps, and is not blocked by default.** Store locators, map fields and address autocomplete keep working; you can set it to block until consent if you prefer.
+* **Fixed: Chat widgets (Intercom, Tidio, Zoho SalesIQ) now wait for consent by default, as documented.** The default was declared but never applied by the plugin.
+* **Changed: The `[consentinel_cookie_policy]` shortcode now shows the "Generated with Consentinel" line under the policy when your Consentinel Cloud plan shows Consentinel branding (as the banner already does).** Paid plans that have turned branding off see no change.
+* **Improved: The tracker catalog also recognizes YouTube's newer embed cookies, DoubleClick's `IDE` cookie, and the Defender security plugin's lockout cookie.**
+* **Improved: The tracker catalog now recognizes Cloudflare's challenge cookie (`cf_clearance`), Stripe's payment and fraud-prevention cookies, and WordPress core's own cookies.** They are listed as strictly necessary and are never blocked; the change is that scans and the Consentinel Cloud cookie policy now name them instead of showing them as unclassified.
+* **Improved: The Consentinel entry in the admin sidebar now has a visible divider above it.** WordPress draws menu separators as blank space only, so the section break was easy to miss. The line follows your admin color scheme. Nothing else in the menu changes.
 
 = 0.2.81 =
 * **Improved: The settings screens are easier to read and less crowded.** Long explanations now sit behind a small "About this setting" or a titled heading you can open when you want them; short hints stay where they were. Help text is darker for better contrast against its background. Confirmation messages ("Saved.", "Scan complete.") now appear as a notice in the bottom-right corner that clears itself after a few seconds, instead of pushing the page content down.

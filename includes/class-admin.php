@@ -164,6 +164,16 @@ class Admin {
 			. 'background-color:currentColor;'
 			. '-webkit-mask:' . $mask . ';'
 			. 'mask:' . $mask . ';'
+			. '}'
+			// Core renders a separator as an empty 11px gap (5px row + 6px margin)
+			// with no rule, so the section break above Consentinel is easy to
+			// miss. Draw a hairline on our own separator only — currentColor is
+			// the menu's text color, so it follows every admin color scheme
+			// (white-on-dark by default, dark-on-light for "Light"), and the
+			// opacity keeps it a divider rather than a menu item.
+			. '#adminmenu li.wp-menu-separator.separator-sli div.separator{'
+			. 'border-top:1px solid currentColor;'
+			. 'opacity:.2;'
 			. '}';
 	}
 
@@ -1850,7 +1860,7 @@ class Admin {
 							$t        = $hit['tracker'];
 							$current  = $opts['tracker_overrides'][ $t['id'] ] ?? $t['category'];
 							$risk     = $cipa_risk_map[ $t['id'] ] ?? '';
-								$mode = $opts['tracker_modes'][ $t['id'] ] ?? consentinel_default_mode( $current );
+								$mode = $opts['tracker_modes'][ $t['id'] ] ?? consentinel_tracker_default_mode( $t['id'], $current );
 							/**
 							 * Bridged: the pills say "managed by Cloud", so they must show
 							 * CLOUD's values, not these local ones. Absence from Cloud's

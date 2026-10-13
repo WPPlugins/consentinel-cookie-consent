@@ -156,7 +156,7 @@ class Export {
 		foreach ( $catalog as $t ) {
 			$id       = $t['id'];
 			$category = $overrides[ $id ] ?? $t['category'];
-			$mode     = $modes[ $id ] ?? consentinel_default_mode( $category );
+			$mode     = $modes[ $id ] ?? consentinel_tracker_default_mode( $id, $category );
 
 			if ( ! $blocking ) {
 				$enforced = false;

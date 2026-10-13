@@ -607,6 +607,33 @@
 		}
 	});
 
+	// "Allow <category> cookies" on a blocked-embed placeholder (blocker.js,
+	// blockFrame()). A real, recorded consent decision — method 'embed' — for
+	// that ONE category; every other category keeps its current value, and an
+	// undecided opt-in visitor's other categories stay denied. In opt-IN mode it
+	// is NOT seeded from defaultChoices(): Its toggle defaults are all 'on', so
+	// it would grant everything on one click. The banner, if open, is left open — the visitor
+	// may still decide the rest.
+	document.addEventListener('consentinel:embed-allow', function (e) {
+		var cat = e && e.detail && e.detail.category;
+		if (!cat || cat === 'necessary' || !data.categories || !Object.prototype.hasOwnProperty.call(data.categories, cat)) return;
+		// What is ACTUALLY in force: The stored decision, or — for an undecided
+		// visitor in opt-out mode — the seed activateOnly() already ran. Seeding
+		// opt-out from {} would record categories that are running as denied,
+		// without stopping them, so the record would contradict the page.
+		var cur = readState() || (effectiveMode() === 'optout' ? defaultChoices() : {});
+		var s = { necessary: 1 };
+		Object.keys(data.categories).forEach(function (c) {
+			if (c !== 'necessary') s[c] = cur[c] ? 1 : 0;
+		});
+		s[cat] = 1;
+		apply(s);
+		send(s, 'embed');
+		markLive(s);
+		syncSwitches(s);
+		paintShortcodeState();
+	});
+
 	// Boot
 	var existing = readState();
 	paintDetected();

@@ -110,6 +110,13 @@ class Cloud_Policy {
 					self::OPTION,
 					[
 						'html'         => $body['html'],
+						// The "Generated with Consentinel" footer, rendered by Cloud
+						// (0.2.82+) so the link text and its tagging are one
+						// implementation across the hosted page, the embed and this
+						// shortcode. Present exactly when Cloud says branding shows
+						// — Free-tier rule, same flag as the banner — and absent
+						// from older payloads, which is the same as "no footer".
+						'branding'     => isset( $body['branding'] ) && is_string( $body['branding'] ) ? $body['branding'] : '',
 						'version'      => (int) ( $body['version'] ?? 0 ),
 						'generated_at' => (string) ( $body['generatedAt'] ?? '' ),
 						'fetched_at'   => time(),
@@ -160,11 +167,15 @@ class Cloud_Policy {
 				return '<p class="consentinel-cloud-policy-missing">'
 					. esc_html__( 'No cookie policy has been generated in Consentinel Cloud for', 'consentinel-cookie-consent' )
 					. ' <code>' . esc_html( self::domain() ) . '</code>. '
-					. esc_html__( 'Run a deep crawl and generate one on the Policies tab; only site administrators see this note.', 'consentinel-cookie-consent' )
+					. esc_html__( 'Generating one needs a Consentinel Cloud plan that includes the cookie-policy generator (Pro and above): run a deep crawl there and generate it on the Policies tab. Only site administrators see this note.', 'consentinel-cookie-consent' )
 					. '</p>';
 			}
 			return '';
 		}
-		return '<div class="consentinel-cookie-policy">' . wp_kses_post( $s['html'] ) . '</div>';
+		// Both parts go through wp_kses_post() at the return site; the footer's
+		// <a target="_blank" rel="noopener"> survives it (both attributes are
+		// in the post allowlist), and anything Cloud did not emit cannot appear.
+		$branding = isset( $s['branding'] ) && is_string( $s['branding'] ) ? $s['branding'] : '';
+		return '<div class="consentinel-cookie-policy">' . wp_kses_post( $s['html'] . $branding ) . '</div>';
 	}
 }

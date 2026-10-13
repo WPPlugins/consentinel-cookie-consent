@@ -292,19 +292,78 @@ class Consent_Health {
 		$kind = (string) ( $problem['kind'] ?? '' );
 
 		if ( 'write_failed' === $kind ) {
-			$count = (int) ( $problem['count'] ?? 0 );
-			return [
-				'title'    => __( 'Consent records are not being saved.', 'consentinel-cookie-consent' ),
-				'body'     => sprintf(
-					/* translators: %d: number of failed consent writes. */
+			$count = max( 1, (int) ( $problem['count'] ?? 0 ) );
+			$since = (int) ( $problem['since'] ?? 0 );
+
+			// WHY THE DATE IS HERE, AND WHY THE TITLE IS PAST TENSE.
+			//
+			// This surface used to state a bare count. problem() has always
+			// computed `since` and passed it in; describe() simply never read
+			// it — so a single failure from weeks ago was indistinguishable
+			// from an outage in progress, and the title asserted in the
+			// PRESENT TENSE that records "are not being saved", which the
+			// stored record cannot support. It observes failures; it never
+			// observes successes, so it cannot know the present state.
+			//
+			// This is not hypothetical. On 2026-09-24 the notice on
+			// walfab.net was escalated as a live incident and took four
+			// rounds of production measurement to explain: the one failed
+			// write had happened on 8 September, under the PREVIOUS plugin
+			// version, with 1,224 successful writes on either side of it. The
+			// count alone cannot carry that. The date can, and it was sitting
+			// in the record the whole time.
+			//
+			// SEVERITY IS DELIBERATELY NOT DOWNGRADED BY AGE. Calling an old
+			// failure less urgent is exactly the claim this class has no
+			// evidence for — successes are never counted here (see the class
+			// docblock), so "probably fine now" is unsupported. The date lets
+			// the operator judge; the code does not judge for them.
+			$when = $since > 0
+				? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $since )
+				: '';
+
+			if ( '' !== $when ) {
+				$headline = sprintf(
+					/* translators: 1: number of failed consent writes. 2: date and time of the most recent failure. */
 					_n(
-						'%d attempt to write a consent record failed. Visitors saw the banner work normally, but their choice was not stored. Check that the consent log table exists and that the database user can write to it.',
-						'%d attempts to write a consent record failed. Visitors saw the banner work normally, but their choice was not stored. One visitor can produce several attempts, because the banner retries a failed save — so this is a count of attempts, not of people. Check that the consent log table exists and that the database user can write to it.',
-						max( 1, $count ),
+						'%1$d attempt to write a consent record failed, on %2$s.',
+						'%1$d attempts to write a consent record failed, most recently on %2$s.',
+						$count,
 						'consentinel-cookie-consent'
 					),
-					max( 1, $count )
+					$count,
+					$when
+				);
+			} else {
+				// A record with no usable timestamp says nothing about WHEN.
+				// Printing the epoch would fabricate a date on a surface the
+				// operator reads as evidence, which is worse than omitting
+				// one — the same rule that keeps a NULL gpc_signal from
+				// rendering as a false.
+				$headline = sprintf(
+					/* translators: %d: number of failed consent writes. */
+					_n(
+						'%d attempt to write a consent record failed.',
+						'%d attempts to write a consent record failed.',
+						$count,
+						'consentinel-cookie-consent'
+					),
+					$count
+				);
+			}
+
+			$detail = $count > 1
+				? __( 'Visitors saw the banner work normally, but their choice was not stored. One visitor can produce several attempts, because the banner retries a failed save — so this is a count of attempts, not of people. Check that the consent log table exists and that the database user can write to it.', 'consentinel-cookie-consent' )
+				: __( 'The visitor saw the banner work normally, but their choice was not stored. Check that the consent log table exists and that the database user can write to it.', 'consentinel-cookie-consent' );
+
+			return [
+				'title'    => _n(
+					'A consent record could not be saved.',
+					'Consent records could not be saved.',
+					$count,
+					'consentinel-cookie-consent'
 				),
+				'body'     => $headline . ' ' . $detail,
 				'severity' => 'error',
 			];
 		}

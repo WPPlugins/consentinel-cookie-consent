@@ -34,9 +34,10 @@ class Frontend {
 	const CONSENT_MODE_ID = 'consentinel-consent-mode';
 	const BLOCK_RULES_ID  = 'consentinel-block-rules';
 	const BLOCKER_ID      = 'consentinel-blocker';
+	const EMBED_TEXT_ID   = 'consentinel-embed-text';
 
 	/** The ids pin_inline_attrs() defends. Ours only — never another plugin's. */
-	const INLINE_SCRIPT_IDS = [ self::CONSENT_MODE_ID, self::BLOCK_RULES_ID, self::BLOCKER_ID ];
+	const INLINE_SCRIPT_IDS = [ self::CONSENT_MODE_ID, self::BLOCK_RULES_ID, self::EMBED_TEXT_ID, self::BLOCKER_ID ];
 
 	public function hooks(): void {
 		// Bridged frontend (spec 2026-07-24-bridged-frontend-design.md §1):
@@ -566,6 +567,13 @@ class Frontend {
 		// reintroduce a provenance argument here; the flags are the guarantee.
 		$rules = wp_json_encode( $this->block_rules(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS );
 		wp_print_inline_script_tag( 'window.ConsentinelBlockRules=' . $rules . ';', [ 'id' => self::BLOCK_RULES_ID ] );
+		// The blocked-embed placeholder's text. Its OWN tag, deliberately: The
+		// block-rules tag is parsed as `ConsentinelBlockRules=<json>;` by tests
+		// and by anyone debugging a live page, and a second assignment in the
+		// same body turns that payload into something no longer JSON. Same
+		// encoding guarantee as the rules above.
+		$embed = wp_json_encode( $this->embed_placeholder_text(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS );
+		wp_print_inline_script_tag( 'window.ConsentinelEmbedText=' . $embed . ';', [ 'id' => self::EMBED_TEXT_ID ] );
 		// STILL INLINE, and that part is not negotiable: the blocker must run
 		// before any tracker, and an external script adds a round trip an
 		// optimizer can defer. What changed is the EMISSION — core's own
@@ -1328,6 +1336,38 @@ class Frontend {
 	}
 
 	/**
+	 * Visitor-facing text for the placeholder the blocker draws inside a blocked
+	 * embed (assets/js/blocker.js, blockFrame()).
+	 *
+	 * EVERY SENTENCE HERE IS A CLAIM SHOWN TO A VISITOR, so each says only what
+	 * was measured. Loading an embed sends the provider the visitor's IP
+	 * address and the page address — true of every embed, measured or not.
+	 * The copy describes what happens WHEN IT LOADS and deliberately says
+	 * nothing about "before": A frame that shipped with a real src was already
+	 * requested and canceled (ABORTED) before this placeholder appeared, so
+	 * "nothing has been sent yet" would be false.
+	 * Cookies are "may": The youtube-nocookie host set none in the 2026-10-12
+	 * benchmark, so "will set cookies" would be false for it. No sentence
+	 * states a legal conclusion.
+	 *
+	 * @return array<string,mixed>
+	 */
+	protected function embed_placeholder_text(): array {
+		return [
+			'categories' => consentinel_category_labels(),
+			'intro'      => __( 'This content is provided by a third party. When it loads, the provider receives information about your visit and may set cookies.', 'consentinel-cookie-consent' ),
+			/* translators: %s: consent category name, e.g. "Marketing". */
+			'until'      => __( 'It loads only if you allow %s cookies.', 'consentinel-cookie-consent' ),
+			/* translators: %s: consent category name, e.g. "Marketing". */
+			'button'     => __( 'Allow %s cookies', 'consentinel-cookie-consent' ),
+			/* translators: %s: consent category name, e.g. "Marketing". */
+			'noButton'   => __( 'To load it, allow %s cookies in this site\'s cookie preferences.', 'consentinel-cookie-consent' ),
+			'always'     => __( 'This site does not load content from this provider.', 'consentinel-cookie-consent' ),
+			'fallback'   => __( 'Embedded content', 'consentinel-cookie-consent' ),
+		];
+	}
+
+	/**
 	 * Per-tracker runtime blocking rules for the browser interceptor. One
 	 * entry per catalog tracker that has known network domains; each carries
 	 * its resolved consent category, blocking mode, and domain list.
@@ -1361,8 +1401,9 @@ class Frontend {
 				return $rules;
 			}
 		}
-		$settings  = Settings::get();
-		$domains   = consentinel_tracker_domains();
+		$settings   = Settings::get();
+		$domains    = consentinel_tracker_domains();
+		$containers = consentinel_embed_containers();
 		$overrides = (array) $settings['tracker_overrides'];
 		$modes     = (array) $settings['tracker_modes'];
 		$valid     = consentinel_blocking_modes();
@@ -1374,19 +1415,23 @@ class Frontend {
 				continue; // no domains to enforce against
 			}
 			$category = $overrides[ $id ] ?? $t['category'];
-			$mode     = $modes[ $id ] ?? consentinel_default_mode( $category );
+			$mode     = $modes[ $id ] ?? consentinel_tracker_default_mode( $id, $category );
 			if ( ! isset( $valid[ $mode ] ) ) {
-				$mode = consentinel_default_mode( $category );
+				$mode = consentinel_tracker_default_mode( $id, $category );
 			}
 			if ( $mode === 'never' ) {
 				continue; // nothing to enforce; let it run freely
 			}
 			$rules[] = [
 				'id'       => $id,
+				'name'     => (string) $t['name'], // shown on the blocked-embed placeholder
 				'category' => $category,
 				'mode'     => $mode, // 'always' | 'until'
 				'domains'  => array_values( $domains[ $id ] ),
 			];
+			if ( ! empty( $containers[ $id ] ) ) {
+				$rules[ count( $rules ) - 1 ]['containers'] = array_values( $containers[ $id ] );
+			}
 		}
 		return $rules;
 	}

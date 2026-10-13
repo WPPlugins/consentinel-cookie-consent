@@ -486,6 +486,7 @@ class Consent {
 			'withdraw',
 			'do-not-sell',
 			'gpc',
+			'embed', // "Allow <category> cookies" on a blocked-embed placeholder (0.2.82)
 		];
 		return in_array( $method, $known, true ) ? $method : 'other';
 	}

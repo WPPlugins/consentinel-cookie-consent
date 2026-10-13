@@ -59,7 +59,7 @@ function consentinel_tracker_catalog(): array {
 			'vendor'   => 'Google',
 			'category' => 'marketing',
 			'patterns' => [ 'googleadservices\.com', 'AW-\d{8,}' ],
-			'cookies'  => [ '_gcl_au', '_gcl_aw' ],
+			'cookies'  => [ '_gcl_au', '_gcl_aw', 'IDE' ], // IDE: DoubleClick's ad-serving id on .doubleclick.net
 			'data'     => 'Conversion linkage, advertising ID.',
 		],
 		[
@@ -79,6 +79,33 @@ function consentinel_tracker_catalog(): array {
 			'patterns' => [ 'static\.hotjar\.com', 'hotjar\.com/c/hotjar-' ],
 			'cookies'  => [ '_hjSession', '_hjid' ],
 			'data'     => 'Session recordings, heatmaps, click paths.',
+		],
+		[
+			// Found on alliant.com firing BEFORE consent, in the 'unrecognized'
+			// bucket — so the report called the site clean while a B2B
+			// de-anonymization vendor was already resolving the visitor.
+			'id'       => '6sense',
+			'name'     => '6sense',
+			'vendor'   => '6sense',
+			'category' => 'marketing',
+			'patterns' => [ 'j\.6sc\.co', '6sc\.co', '6sense\.com' ],
+			'cookies'  => [ '_6suuid' ],
+			'data'     => 'Resolves the visitor to a company and builds an account-level profile used for advertising.',
+		],
+		[
+			// SEO content delivery, NOT a visitor tracker, and that decides the
+			// category: 'functional' defaults to never-block, because BrightEdge
+			// injects page content and blocking it risks breaking the page. Same
+			// reasoning as Judge.me and as the deliberate Shopify-monorail
+			// omission. It is catalogued so it stops appearing as an
+			// unrecognized host, not so it can be blocked.
+			'id'       => 'brightedge',
+			'name'     => 'BrightEdge',
+			'vendor'   => 'BrightEdge',
+			'category' => 'functional',
+			'patterns' => [ 'bc0a\.com', 'brightedge\.com' ],
+			'cookies'  => [],
+			'data'     => 'Delivers search-optimized page content and reports page and crawl data to the vendor.',
 		],
 		[
 			'id'       => 'clarity',
@@ -121,7 +148,21 @@ function consentinel_tracker_catalog(): array {
 			'name'     => 'X / Twitter Pixel',
 			'vendor'   => 'X',
 			'category' => 'marketing',
-			'patterns' => [ 'static\.ads-twitter\.com/uwt\.js', 'twq\(' ],
+			// `platform.twitter.com/oct.js` is the LEGACY conversion tag, still
+			// live in the field — measured on wbenc.org 2026-09-23, where it
+			// landed in the crawler's "unrecognized hosts" bucket because no
+			// catalog rule reached it. It is path-scoped, like the youtube and
+			// vimeo embed rules, because that host ALSO serves `widgets.js`,
+			// which renders embedded tweets. Blocking the whole host would gate
+			// tweet embeds — arguably right, and how youtube embeds are already
+			// treated, but it changes what a customer's page renders and belongs
+			// in its own entry with its own measurement, not folded into the
+			// conversion pixel.
+			//
+			// Blocking the LOADER is sufficient for the client-side path: the
+			// `/jot` beacon is issued by oct.js, so it never fires if oct.js
+			// never runs. No separate rule is needed for it.
+			'patterns' => [ 'static\.ads-twitter\.com/uwt\.js', 'platform\.twitter\.com/oct\.js', 'twq\(' ],
 			'cookies'  => [ 'personalization_id' ],
 			'data'     => 'Ad targeting, conversion events.',
 		],
@@ -130,9 +171,51 @@ function consentinel_tracker_catalog(): array {
 			'name'     => 'YouTube Embeds',
 			'vendor'   => 'Google',
 			'category' => 'marketing',
-			'patterns' => [ 'youtube\.com/embed/', 'youtube-nocookie\.com/embed/' ],
-			'cookies'  => [ 'VISITOR_INFO1_LIVE', 'YSC' ],
-			'data'     => 'Watch history, ad targeting (less so for youtube-nocookie).',
+			// `youtube.com/iframe_api` is the IFrame Player API loader. Elementor's
+			// Video widget (and any theme or plugin using the API) never prints an
+			// embed iframe: It loads this script, which then builds the player. The
+			// loader was ungated until 2026-10-13 — measured in a local benchmark on
+			// Elementor 4.2.2 / WP 7.1.3, it was fetched before consent AND after
+			// Reject, in 10 of 10 runs, and set five .youtube.com cookies
+			// (VISITOR_INFO1_LIVE, YSC, VISITOR_PRIVACY_METADATA, __Secure-YNID,
+			// __Secure-ROLLOUT_TOKEN). Gating the loader is sufficient: The
+			// widget-API script and the player iframe are only ever requested by it.
+			'patterns' => [ 'youtube\.com/embed/', 'youtube\.com/iframe_api' ],
+			// The three __Secure/PRIVACY names were observed on .youtube.com
+			// under an embed on slistudios.com (2026-09-17); the youtube.com
+			// domain entries carry a PATH (blocklist scoping), so Cloud's
+			// host-based attribution cannot reach them and they must be named.
+			'cookies'  => [ 'VISITOR_INFO1_LIVE', 'YSC', 'VISITOR_PRIVACY_METADATA', '__Secure-ROLLOUT_TOKEN', '__Secure-YNID' ],
+			'data'     => 'Watch history, ad targeting.',
+		],
+		[
+			// YouTube's privacy-enhanced player, split out of 'youtube' on
+			// 2026-10-13 (operator decision). Measured on WP 7.1.3: An embed on
+			// youtube-nocookie.com set NO cookie on the parent site's view — not
+			// even after Accept — where a youtube.com embed set five. Grouping the
+			// two under Marketing asked visitors for ad-cookie consent for a
+			// player that showed no ad cookies.
+			//
+			// 'functional', and still gated by default through
+			// consentinel_default_mode_overrides(): The player is served by Google
+			// and receives the visitor's IP address and the page address the
+			// moment it loads, so it follows the consent model like Vimeo.
+			//
+			// 'cookies' is EMPTY: None was observed. "No cookie observed" is the
+			// measurement; it is not a promise Google makes, so nothing here or in
+			// 'data' says the player is cookieless.
+			//
+			// KNOWN LIMIT: Elementor's Video widget in privacy mode still loads its
+			// player through youtube.com/iframe_api, which stays in the 'youtube'
+			// (Marketing) rule — so that widget still needs Marketing consent.
+			// Read from Elementor's source, not measured.
+			'id'       => 'youtube-nocookie',
+			'name'     => 'YouTube (privacy-enhanced mode)',
+			'vendor'   => 'Google',
+			'category' => 'functional',
+			'patterns' => [ 'youtube-nocookie\.com/embed/' ],
+			'cookies'  => [],
+			'data'     => 'Video player served by Google; receives the visitor\'s IP address and the page address when it loads.',
 		],
 		[
 			'id'       => 'vimeo',
@@ -144,12 +227,72 @@ function consentinel_tracker_catalog(): array {
 			'data'     => 'Playback preferences and viewer ID.',
 		],
 		[
+			// Scheduling widget. Measured 2026-10-13 (local benchmark): The inline
+			// widget's loader and the booking-page iframe it injects both loaded
+			// before consent and after Reject, setting cookies on .calendly.com
+			// and four localStorage keys in the frame.
+			//
+			// 'functional' because it is a visible site feature, but gated by
+			// default through consentinel_default_mode_overrides(): It receives
+			// the visitor's IP address and the page address and sets its own
+			// cookies, so it must follow the consent model — the chat-widget
+			// reasoning.
+			//
+			// 'cookies' is deliberately EMPTY. The names observed were
+			// Cloudflare's (__cf_bm, _cfuvid) and OneTrust's (OptanonConsent), all
+			// generic; claiming them as Calendly's would misattribute them on
+			// every other site that uses those vendors.
+			//
+			// Patterns key on the WIDGET (its loader, or the inline-widget class),
+			// not on calendly.com: A plain booking link transmits nothing until
+			// clicked, and reporting it as a tracker would be a false statement —
+			// the same lesson as the Google Maps directions link below.
+			'id'       => 'calendly',
+			'name'     => 'Calendly',
+			'vendor'   => 'Calendly',
+			'category' => 'functional',
+			'patterns' => [ 'assets\.calendly\.com/assets/external/widget\.js', 'class=["\'][^"\']*calendly-inline-widget' ],
+			'cookies'  => [],
+			'data'     => 'Scheduling widget; loads Calendly\'s booking page, which receives the visitor\'s IP address and the page address and sets its own cookies and storage.',
+		],
+		[
+			// Six hosts across two domains, all observed firing before consent on
+			// a prospect's site (alliant.com, 2026-09-25): w./api-widget./dwt.
+			// soundcloud.com and widget./i1./wave.sndcdn.com. The two bare
+			// domains cover all of them, and cover the artwork and waveform
+			// CDNs that a host-only list would otherwise leave unrecognized.
+			//
+			// 'marketing', not 'functional' like Vimeo, and the deciding fact is
+			// dwt.soundcloud.com: it serves a third-party tag container
+			// (tags.js), so an embedded player is not only playback. SoundCloud
+			// is ad-supported and profiles listeners, which puts it with YouTube
+			// rather than with Vimeo. The consequence is that the player does not
+			// render until a visitor consents.
+			//
+			// 'cookies' is deliberately EMPTY: none was observed, and the host
+			// patterns already give cookie attribution through the third-party
+			// setting-host route. Naming a cookie we have not seen would be a
+			// claim without evidence.
+			'id'       => 'soundcloud',
+			'name'     => 'SoundCloud Embeds',
+			'vendor'   => 'SoundCloud',
+			'category' => 'marketing',
+			'patterns' => [ 'soundcloud\.com', 'sndcdn\.com' ],
+			'cookies'  => [],
+			'data'     => 'Embedded audio player; reports playback and page context to SoundCloud and loads a third-party tag container.',
+		],
+		[
 			'id'       => 'gmaps',
 			'name'     => 'Google Maps',
 			'vendor'   => 'Google',
 			'category' => 'functional',
-			// Three forms, because Google Maps embeds arrive three ways:
-			//   1. the JavaScript API,
+			// MAP IFRAMES ONLY since 2026-10-13. The JavaScript API moved to its
+			// own entry, 'gmaps-api', below — see it for why. This entry is gated
+			// by default and shows the embed placeholder; the API entry is not.
+			//
+			// History, kept because the reasoning is the useful part — the entry
+			// used to cover three forms:
+			//   1. the JavaScript API (now 'gmaps-api'),
 			//   2. the "Embed a map" share iframe,
 			//   3. maps.google.com/maps?…&output=embed — what Elementor's
 			//      Google Maps widget generates, and previously undetected
@@ -167,9 +310,37 @@ function consentinel_tracker_catalog(): array {
 			// Known limit: an iframe pointing at maps.google.com WITHOUT
 			// output=embed is not matched here. Google does not render a map
 			// for that form, and the blocker gates the host regardless.
-			'patterns' => [ 'maps\.googleapis\.com/maps/api', 'google\.com/maps/embed', 'maps\.google\.com/maps\?[^"\']*output=embed' ],
+			'patterns' => [ 'google\.com/maps/embed', 'maps\.google\.com/maps\?[^"\']*output=embed' ],
 			'cookies'  => [ 'NID' ],
 			'data'     => 'IP, approximate location, device fingerprint.',
+		],
+		[
+			// The Google Maps JavaScript API, split out of 'gmaps' on 2026-10-13.
+			//
+			// WHY A SEPARATE ENTRY. 'gmaps' became gated by default together with
+			// the blocked-embed placeholder. A placeholder can only be drawn for an
+			// IFRAME (or a known widget container); the JS API is a script that
+			// site code calls to build store locators, map fields and checkout
+			// address autocomplete, so gating it leaves those features silently
+			// blank — no placeholder, no notice. Map iframes and the API needed
+			// different defaults, and one entry can only carry one.
+			//
+			// 'functional' with NO override, so it defaults to never-block: The
+			// same position Google Fonts and BrightEdge take — blocking it breaks
+			// page features. An operator can still set it to block until consent.
+			// It is cataloged so requests are attributed and the choice exists.
+			//
+			// 'cookies' is empty: No cookie has been observed from the API — it
+			// was NOT part of the 2026-10-12 benchmark, so this is an absence of
+			// evidence, not a finding — and NID stays with the iframe entry,
+			// where it was seen.
+			'id'       => 'gmaps-api',
+			'name'     => 'Google Maps JavaScript API',
+			'vendor'   => 'Google',
+			'category' => 'functional',
+			'patterns' => [ 'maps\.googleapis\.com/maps/api' ],
+			'cookies'  => [],
+			'data'     => 'IP address and the page address when the map script and map tiles load.',
 		],
 		[
 			'id'       => 'fonts',
@@ -261,6 +432,23 @@ function consentinel_tracker_catalog(): array {
 			'data'     => 'Page-view and performance measurement via a beacon; sets no cookies and uses no browser storage.',
 		],
 		[
+			// Field-sourced 2026-09-18: Jetpack's site statistics, on by default
+			// on WordPress.com-hosted and Jetpack-connected sites. The script is
+			// stats.wp.com/e-<yearweek>.js and the page-view beacon goes to
+			// pixel.wp.com/g.gif; the queue global is _stq. The Jetpack asset
+			// CDN (c0/i0/s0.wp.com) serves the site's OWN files and is
+			// deliberately NOT matched — see consentinel_tracker_domains().
+			'id'       => 'jetpack-stats',
+			'name'     => 'Jetpack Stats',
+			'vendor'   => 'Automattic',
+			'category' => 'analytics',
+			'patterns' => [ 'stats\.wp\.com/e-', 'pixel\.wp\.com/g\.gif', '_stq\.push' ],
+			// No first-party cookie: the beacon carries its data in the query
+			// string. (Jetpack's tk_ai cookie belongs to Tracks, not Stats.)
+			'cookies'  => [],
+			'data'     => 'Page views and referrer with IP address and user agent, sent to Automattic.',
+		],
+		[
 			'id'       => 'pagesense',
 			'name'     => 'Zoho PageSense',
 			'vendor'   => 'Zoho',
@@ -276,7 +464,10 @@ function consentinel_tracker_catalog(): array {
 			// zsc/zsd/zsr concatenate the project id with no separator, so they
 			// need the '*' loose-prefix form. Deliberately omitted: 'zfccn' and
 			// 'zalb_*', which live on pagesense-collector / pagesense-hb domains
-			// — third-party, so no consent tool can delete them.
+			// — third-party, so no consent tool can delete them (Cloud still
+			// NAMES them in the cookie policy, by the setting host, since those
+			// hosts are in consentinel_tracker_domains()).
+			// 'zpsCookieMeta' observed first-party on bizproweb.net 2026-09-17.
 			// The zab* names are enumerated individually rather than wildcarded:
 			// 'zab*' would MISS 'zabUserId' (6 chars after the stem) under the
 			// >=8 loose-prefix rule. 'zabBotScore' was found surviving a decline
@@ -289,6 +480,7 @@ function consentinel_tracker_catalog(): array {
 				'zabUserId',
 				'zft-sdc',
 				'zps-tgr-dts',
+				'zpsCookieMeta',
 				'zsc*',
 				'zsd*',
 				'zsr*',
@@ -309,6 +501,22 @@ function consentinel_tracker_catalog(): array {
 			// .zoho.com (third-party) and are unreachable, so they are omitted.
 			'cookies'  => [ '*-_zldp', '*-_zldt' ],
 			'data'     => 'Chat transcripts, visitor tracking and page history, session identity.',
+		],
+		[
+			// Field-sourced 2026-09-18: a WordPress prospect's live chat, loaded
+			// pre-consent with the widget open and a message box on screen.
+			// Loader is code.tidio.co/<public key>.js; the plugin and the manual
+			// embed both emit it. The widget mounts an iframe id="tidio-chat-code"
+			// inside a div id="tidio-chat".
+			'id'       => 'tidio',
+			'name'     => 'Tidio',
+			'vendor'   => 'Tidio',
+			'category' => 'functional',
+			'patterns' => [ 'code\.tidio\.co', 'tidio-chat' ],
+			// Tidio keeps its visitor state in localStorage (tidio_state_<key>),
+			// not in first-party cookies, so there is nothing to purge.
+			'cookies'  => [],
+			'data'     => 'Chat transcripts, visitor identity, page history and session state.',
 		],
 		[
 			// Field-sourced 2026-07-17: surfaced by the cloud crawler's
@@ -438,6 +646,72 @@ function consentinel_tracker_catalog(): array {
 			'cookies'  => [],
 			'data'     => 'Device and browser signals collected in a hidden same-origin iframe and posted back to the site\'s own /cdn-cgi/ path.',
 		],
+		[
+			// Cloudflare challenge clearance. A visitor who passes a Cloudflare
+			// challenge (managed challenge, Turnstile, the interstitial) gets
+			// cf_clearance so they are not challenged again; the CDN edge sets
+			// it, not the site. Long-lived (a year on the field site that
+			// surfaced it, 2026-09-17) and present before consent by nature —
+			// it exists so the page can be reached at all. Detection only:
+			// no patterns, no blocklist hosts, for the reasons on the JSD entry
+			// above. Source: developers.cloudflare.com, "Cloudflare cookies".
+			'id'       => 'cloudflare-clearance',
+			'name'     => 'Cloudflare Challenge Clearance',
+			'vendor'   => 'Cloudflare',
+			'category' => 'necessary',
+			'patterns' => [],
+			'cookies'  => [ 'cf_clearance' ],
+			'data'     => 'Proof that the visitor passed a Cloudflare challenge, so they are not challenged again; set by the CDN edge, not by the site.',
+		],
+		[
+			// Stripe.js. Payment-form and fraud-prevention scripts a site
+			// deploys deliberately; __stripe_mid / __stripe_sid are written
+			// first-party by Stripe.js and the m.stripe.com frame sets its own
+			// short-named cookie, which is attributed by DOMAIN downstream and
+			// deliberately NOT listed here — a one-letter name pattern would
+			// claim any site's own 'm' cookie for Stripe. Category necessary,
+			// so never blocked by default: Gating Stripe.js breaks checkout.
+			// The device signals it collects for fraud scoring are why it
+			// carries a CIPA risk tier, like reCAPTCHA. Source: stripe.com,
+			// "Cookies used by Stripe".
+			'id'       => 'stripe',
+			'name'     => 'Stripe',
+			'vendor'   => 'Stripe',
+			'category' => 'necessary',
+			'patterns' => [ 'js\.stripe\.com', 'm\.stripe\.(com|network)' ],
+			'cookies'  => [ '__stripe_mid', '__stripe_sid' ],
+			'data'     => 'Payment-form state and device signals used for fraud prevention; a persistent device id and a session id.',
+		],
+		[
+			// WordPress core's own cookies. Not a tracker and not a third
+			// party — listed so the cookie policy and the scan can NAME them
+			// instead of printing "unclassified" for cookies every WordPress
+			// site sets. wordpress_test_cookie is written on the login screen
+			// only to check that the browser accepts cookies; the others carry
+			// login session and admin-screen preferences for logged-in users.
+			// Nothing to block, nothing to gate: No patterns, no hosts.
+			// Source: wordpress.org/documentation, "Cookies".
+			'id'       => 'wordpress',
+			'name'     => 'WordPress',
+			'vendor'   => 'WordPress',
+			'category' => 'necessary',
+			'patterns' => [],
+			'cookies'  => [ 'wordpress_test_cookie', 'wordpress_logged_in_', 'wordpress_sec_', 'wp-settings-', 'wp-postpass_', 'comment_author_' ],
+			'data'     => 'Login session, comment-form name and email, admin-screen preferences; the test cookie only checks that the browser accepts cookies.',
+		],
+		[
+			// WPMU DEV Defender's firewall. wpdef_lockout_<ip> records that a
+			// visitor's address is in lockout; first-party, set by the site's
+			// own security plugin. Observed on slistudios.com 2026-09-17.
+			// Nothing to block: No patterns, no hosts.
+			'id'       => 'wp-defender',
+			'name'     => 'Defender (WPMU DEV)',
+			'vendor'   => 'WPMU DEV',
+			'category' => 'necessary',
+			'patterns' => [],
+			'cookies'  => [ 'wpdef_lockout_' ],
+			'data'     => 'Firewall lockout state for the visitor\'s IP address; set by the site\'s own security plugin.',
+		],
 	];
 }
 
@@ -486,12 +760,33 @@ function consentinel_tracker_domains(): array {
 		'hotjar'              => [ 'static.hotjar.com', 'script.hotjar.com', 'vars.hotjar.com' ],
 		'clarity'             => [ 'clarity.ms' ],
 		'linkedin'            => [ 'snap.licdn.com', 'px.ads.linkedin.com' ],
+		'6sense'              => [ '6sc.co', '6sense.com' ],
+		// Present so the host is RECOGNIZED in a crawl. The default mode for
+		// 'functional' is never-block, so cataloging it does not start
+		// blocking it — see the entry above.
+		'brightedge'          => [ 'bc0a.com', 'brightedge.com' ],
 		'tiktok'              => [ 'analytics.tiktok.com' ],
 		'pinterest'           => [ 's.pinimg.com', 'ct.pinterest.com' ],
-		'twitter'             => [ 'static.ads-twitter.com', 'analytics.twitter.com' ],
-		'youtube'             => [ 'youtube.com/embed', 'youtube-nocookie.com/embed', 'i.ytimg.com' ],
+		'twitter'             => [ 'static.ads-twitter.com', 'analytics.twitter.com', 'platform.twitter.com/oct.js' ],
+		// iframe_api: The IFrame Player API loader — see the youtube catalog entry.
+		'youtube'             => [ 'youtube.com/embed', 'youtube.com/iframe_api', 'i.ytimg.com' ],
+		// Privacy-enhanced player — its own entry since 2026-10-13. NOT matched by
+		// 'youtube.com/embed' above: "youtube-nocookie.com" does not contain
+		// "youtube.com" as a substring.
+		'youtube-nocookie'    => [ 'youtube-nocookie.com/embed' ],
 		'vimeo'               => [ 'player.vimeo.com/video' ],
-		'gmaps'               => [ 'maps.googleapis.com', 'google.com/maps/embed', 'maps.google.com' ],
+		// Two bare domains, six observed hosts: w./api-widget./dwt.soundcloud.com
+		// and widget./i1./wave.sndcdn.com. Bare rather than path-scoped because
+		// the artwork and waveform CDNs carry no common path.
+		'soundcloud'          => [ 'soundcloud.com', 'sndcdn.com' ],
+		// Bare domain: Covers the widget loader (assets.calendly.com) and the
+		// booking-page iframe it injects (calendly.com/<user>?embed_domain=…).
+		// The runtime blocker matches REQUESTS, so a plain <a href> to a
+		// Calendly page is unaffected.
+		'calendly'            => [ 'calendly.com' ],
+		// IFRAMES ONLY. maps.googleapis.com moved to 'gmaps-api' (2026-10-13).
+		'gmaps'               => [ 'google.com/maps/embed', 'maps.google.com' ],
+		'gmaps-api'           => [ 'maps.googleapis.com' ],
 		'fonts'               => [ 'fonts.googleapis.com', 'fonts.gstatic.com' ],
 		// BLOCKLIST entry, not an asset source. This array names third-party
 		// hosts the plugin PREVENTS the page from contacting; it never loads
@@ -518,12 +813,23 @@ function consentinel_tracker_domains(): array {
 		'mixpanel'            => [ 'cdn.mxpnl.com', 'api.mixpanel.com', 'api-js.mixpanel.com' ],
 		'amplitude'           => [ 'cdn.amplitude.com', 'api.amplitude.com', 'api2.amplitude.com' ],
 		'cloudflare-insights' => [ 'static.cloudflareinsights.com', 'cloudflareinsights.com' ],
+		// Stripe.js loader plus the fraud-signal frame. Default mode is 'never'
+		// (category necessary) — the entry exists so requests and cookies are
+		// attributed, and so an operator who does choose to gate it can.
+		'stripe'              => [ 'js.stripe.com', 'm.stripe.com', 'm.stripe.network' ],
 		// Loader + the Zoho-side collection beacons (field-observed 2026-07-17;
 		// previously only the loader, so the beacons showed as "unrecognized").
 		'pagesense'           => [ 'cdn.pagesense.io', 'pagesense-collect.zoho.com', 'pagesense-hb-collect.zoho.com' ],
 		// Only the SalesIQ hosts — deliberately not the shared zohostatic/zohocdn
 		// asset domains, which other Zoho products (and site features) rely on.
 		'zoho-salesiq'        => [ 'salesiq.zohopublic.com', 'salesiq.zoho.com' ],
+		// Loader, widget bundle, socket and API all live under tidio.co and
+		// nothing else does, so one substring covers every host observed.
+		'tidio'               => [ 'tidio.co' ],
+		// ONLY the two stats hosts. wp.com as a whole would also match the
+		// Jetpack asset CDN (c0/i0/s0.wp.com), which serves the site's own
+		// scripts, styles and images — blocking it breaks the page.
+		'jetpack-stats'       => [ 'stats.wp.com', 'pixel.wp.com' ],
 		// Matomo had no runtime rule, so it was detected but never blocked.
 		// Matched as URL substrings (like the entries above) so both the hosted
 		// builds and a self-hosted matomo.js/piwik.js are enforced.
@@ -543,10 +849,32 @@ function consentinel_tracker_domains(): array {
 }
 
 /**
+ * Containers a SCRIPT-BUILT embed renders into, per tracker. While the
+ * tracker's loader is held there is no iframe to draw a placeholder in, so
+ * the blocker draws it inside these elements instead (blocker.js,
+ * placeContainers()). Only widgets that build their frame from a script need
+ * an entry; an embed that ships its own <iframe> gets the placeholder in that
+ * frame. Selectors are matched in the visitor's page, so keep them specific.
+ *
+ * @return array<string,string[]> tracker id => CSS selectors
+ */
+function consentinel_embed_containers(): array {
+	return [
+		// Elementor's Video widget (YouTube source) builds the player from the
+		// IFrame API into this element. Verified on Elementor 4.2.2.
+		'youtube'  => [ '.elementor-widget-video .elementor-video' ],
+		// Calendly's inline widget builds its booking frame into this element.
+		'calendly' => [ '.calendly-inline-widget' ],
+	];
+}
+
+/**
  * Blocking modes and the default mode for a category. Privacy-sensitive
  * categories default to blocking until consent; necessary/functional default
- * to running (so fonts, maps, reCAPTCHA don't break out of the box). Admins
- * can override any tracker to any mode.
+ * to running (so fonts and reCAPTCHA don't break out of the box). Admins
+ * can override any tracker to any mode. Some functional trackers — chat
+ * widgets and embeds such as maps and video — are gated by default anyway;
+ * see consentinel_default_mode_overrides().
  */
 function consentinel_blocking_modes(): array {
 	return [
@@ -558,6 +886,38 @@ function consentinel_blocking_modes(): array {
 
 function consentinel_default_mode( string $category ): string {
 	return in_array( $category, [ 'analytics', 'marketing', 'social' ], true ) ? 'until' : 'never';
+}
+
+/**
+ * The default blocking mode for ONE tracker: Its per-tracker override if it
+ * has one, otherwise the default for its category.
+ *
+ * THE ONLY RESOLVER — call this, never consentinel_default_mode() directly,
+ * wherever a tracker's mode is decided. Until 2026-10-13 every call site in
+ * this plugin used the category default alone, so
+ * consentinel_default_mode_overrides() had NO caller here: Intercom, Tidio and
+ * Zoho SalesIQ loaded before consent on every local-mode site while the
+ * overrides' docblock and the CHANGELOG said they followed the consent model —
+ * and Cloud, whose catalog extractor DOES apply the map
+ * (consentinel-cloud scripts/extract-catalog.php), gated them. The two products
+ * disagreed and nothing errored.
+ *
+ * @param string $id       Tracker id.
+ * @param string $category The tracker's resolved category (after any operator
+ *                         re-categorization).
+ * @return string 'always' | 'until' | 'never'
+ */
+function consentinel_tracker_default_mode( string $id, string $category ): string {
+	// An operator who re-categorized a tracker as strictly necessary has said
+	// it must always run. The per-tracker map must not override that: 'until'
+	// on a necessary tracker never blocks anyway, so returning it would only
+	// make the Scan tab and the export CLAIM "blocked until consent" for a
+	// tracker that is never blocked.
+	if ( 'necessary' === $category ) {
+		return 'never';
+	}
+	$overrides = consentinel_default_mode_overrides();
+	return $overrides[ $id ] ?? consentinel_default_mode( $category );
 }
 
 /**
@@ -581,6 +941,18 @@ function consentinel_default_mode_overrides(): array {
 	return [
 		'zoho-salesiq' => 'until',
 		'intercom'     => 'until',
+		'tidio'        => 'until',
+		// Embeds (2026-10-13). Functional because they are visible content, but
+		// each receives the visitor's IP address and the page address the moment
+		// it loads, and Vimeo and Calendly set their own cookies. Until this date
+		// all three loaded before consent and after Reject. The embed
+		// placeholder (assets/js/blocker.js) is what makes gating them
+		// acceptable: The visitor sees what is held back and can allow it in
+		// place, instead of an empty box.
+		'vimeo'        => 'until',
+		'youtube-nocookie' => 'until',
+		'gmaps'        => 'until',
+		'calendly'     => 'until',
 	];
 }
 
@@ -608,6 +980,9 @@ function consentinel_cipa_risk(): array {
 		'gads'         => 'high',
 		'tiktok'       => 'high',
 		'linkedin'     => 'high',
+		// Identity resolution: the visit is tied to a named company, and often
+		// a person, and shared with a third party.
+		'6sense'       => 'high',
 		'pinterest'    => 'high',
 		'twitter'      => 'high',
 		'hubspot'      => 'high',
@@ -616,16 +991,22 @@ function consentinel_cipa_risk(): array {
 		'klaviyo'      => 'high',
 		// IP / device analytics and data pipelines.
 		'ga4'          => 'medium',
+		'brightedge'   => 'medium',
 		'ua'           => 'medium',
+		'jetpack-stats' => 'medium',
 		// Third-party chat: conversations are intercepted and stored by the
 		// vendor, plus visitor page-history tracking — the §631 wiretapping
 		// theory that "chat wiretapping" suits are built on. (HubSpot also runs
 		// chat, but is already 'high' above as an ad/CRM pixel.)
 		'zoho-salesiq' => 'medium',
 		'intercom'     => 'medium',
+		'tidio'        => 'medium',
 		'gmaps'        => 'medium',
+		'gmaps-api'    => 'medium',
 		'fonts'        => 'medium',
 		'recaptcha'    => 'medium',
+		// Device fingerprint for fraud scoring, same shape as reCAPTCHA.
+		'stripe'       => 'medium',
 		// Edge-injected device fingerprinting; same transmission tier as
 		// reCAPTCHA above. Exempt from the verdict ('necessary'), so this is a
 		// triage label only.
@@ -675,12 +1056,19 @@ function consentinel_data_profiles(): array {
 		'adobe-fonts' => 'asset',
 		'fontawesome' => 'asset',
 		'bunny-fonts' => 'asset',
-		// Never-blocked (blocking removes visible page content) but still
-		// collecting: gmaps sets Google's NID advertising cookie and
-		// fingerprints, vimeo sets a persistent viewer id, judge.me reports
-		// interaction telemetry.
+		// Collecting, and relevant here whenever an operator sets them to
+		// never-block (gmaps, vimeo and calendly are gated by default since
+		// 2026-10-13): The gmaps embed sets Google's NID advertising cookie and
+		// fingerprints, vimeo sets a persistent viewer id, calendly's booking
+		// frame sets its own cookies and storage, judge.me reports interaction
+		// telemetry.
 		'gmaps'       => 'tracking',
+		'youtube-nocookie' => 'tracking',
+		// Never-blocked by default: the API receives the IP address and page
+		// address on every map load, so it is collection, not a passive asset.
+		'gmaps-api'   => 'tracking',
 		'vimeo'       => 'tracking',
+		'calendly'    => 'tracking',
 		'judgeme'     => 'tracking',
 	];
 }

@@ -3,7 +3,7 @@
  * Plugin Name: Consentinel Cookie Consent
  * Plugin URI:  https://consentinel.co
  * Description: CIPA-focused cookie consent that blocks non-essential trackers before consent, with a local banner, scanner, GPC, and optional Cloud sync.
- * Version:     0.2.81
+ * Version:     0.2.82
  * Author:      sliStudios Web Development
  * Author URI:  https://slistudios.com
  * License:     GPL-2.0-or-later
@@ -79,7 +79,7 @@ if ( defined( 'CONSENTINEL_VERSION' ) ) {
 	return;
 }
 
-define( 'CONSENTINEL_VERSION', '0.2.81' );
+define( 'CONSENTINEL_VERSION', '0.2.82' );
 define( 'CONSENTINEL_FILE', __FILE__ );
 define( 'CONSENTINEL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CONSENTINEL_URL', plugin_dir_url( __FILE__ ) );
