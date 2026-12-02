@@ -131,7 +131,13 @@ function consentinel_tracker_catalog(): array {
 			'vendor'   => 'TikTok',
 			'category' => 'marketing',
 			'patterns' => [ 'analytics\.tiktok\.com', 'ttq\.load\(' ],
-			'cookies'  => [ '_ttp' ],
+			// '_tt_enable_cookie', 'ttcsid' and 'ttcsid_<pixel id>' are all
+			// first-party, set by the pixel's script. Observed on cutiqapp.com
+			// 2026-10-27, where they published as "Unclassified". The bare
+			// 'ttcsid' already covers 'ttcsid_<id>' at the '_' boundary; the
+			// 'ttcsid_*' form declares that the name varies, so Cloud's policy
+			// keys it by pattern rather than by each pixel id.
+			'cookies'  => [ '_ttp', '_tt_enable_cookie', 'ttcsid', 'ttcsid_*' ],
 			'data'     => 'Ad targeting, conversion events.',
 		],
 		[
@@ -1100,8 +1106,9 @@ function consentinel_relative_luminance( int $r, int $g, int $b ): float {
  * black #1a1a1a wherever it reaches AA (4.5:1), pure #000000 only on the narrow
  * band of mid-tones where the soft black cannot. Measured over every 24-bit
  * color the floor is 4.50:1 — exactly the AA line, by construction — so AA
- * body-text contrast on any color an admin can pick. Port of contrastColor() in Cloud's packages/shared; the admin preview's
- * JS carries a third copy. Keep all three byte-equivalent.
+ * body-text contrast on any color an admin can pick. Port of contrastColor() in Cloud's packages/shared; keep the two
+ * byte-equivalent. Since 0.2.83 the admin preview renders through this function too (POST /admin/preview), so there
+ * is no longer a JavaScript copy. Cloud's tests/e2e/contrast.spec.ts compares the two color for color.
  *
  * REPLACES a YIQ brightness threshold (>= 150), which was a light-or-dark
  * guess rather than a contrast computation and bottomed out at 1.37:1 on
@@ -1132,6 +1139,47 @@ function consentinel_contrast_color( string $hex ): string {
 		return $soft >= $white ? '#1a1a1a' : '#ffffff';
 	}
 	return $ratio( 0.0 ) >= $white ? '#000000' : '#ffffff';
+}
+
+/**
+ * Blend `$color` into `$base`; `$ratio` is the share of `$color` (0 to 1).
+ * Returns an opaque #rrggbb. Port of mixColor() in Cloud's packages/shared,
+ * with the same rounding, so both banners compute the same shade.
+ *
+ * Opaque on purpose: The result needs no color-mix() support in the visitor's
+ * browser. Used for the "Powered by Consentinel" strip, a faint shade of the
+ * banner background toward its own auto-contrast text color, so the strip
+ * belongs to whatever background the owner picks.
+ *
+ * An unreadable color counts as #808080, as in Cloud's toRgb().
+ *
+ * @param string $color The color to blend in, #rgb or #rrggbb.
+ * @param string $base  The color it is blended into.
+ * @param float  $ratio Share of `$color`, clamped to 0..1.
+ * @return string '#rrggbb'.
+ */
+function consentinel_mix_color( string $color, string $base, float $ratio ): string {
+	$rgb = static function ( string $hex ): array {
+		$hex = ltrim( trim( $hex ), '#' );
+		if ( strlen( $hex ) === 3 ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		if ( strlen( $hex ) !== 6 || ! ctype_xdigit( $hex ) ) {
+			return [ 128, 128, 128 ];
+		}
+		return [ (int) hexdec( substr( $hex, 0, 2 ) ), (int) hexdec( substr( $hex, 2, 2 ) ), (int) hexdec( substr( $hex, 4, 2 ) ) ];
+	};
+	$a   = $rgb( $color );
+	$b   = $rgb( $base );
+	$t   = max( 0.0, min( 1.0, $ratio ) );
+	$out = '#';
+	for ( $i = 0; $i < 3; $i++ ) {
+		// JS Math.round() rounds .5 up; PHP round() rounds it away from zero.
+		// Every value here is non-negative, so the two agree.
+		$v    = (int) round( $a[ $i ] * $t + $b[ $i ] * ( 1 - $t ) );
+		$out .= str_pad( dechex( max( 0, min( 255, $v ) ) ), 2, '0', STR_PAD_LEFT );
+	}
+	return $out;
 }
 
 /**

@@ -937,38 +937,59 @@ class Bridge {
 		// show visitors a stale detected list until the next weekly cron.
 		//
 		// SCHEDULED, never called inline. This method runs inside the
-		// Disconnect POST (Bridge_Admin::handle_disconnect()), BEFORE its
-		// wp_safe_redirect() — and run_live_check() budgets
+		// Disconnect request — the Cloud screen's POST
+		// consentinel/v1/admin/cloud/disconnect (Admin_Rest::cloud_disconnect()),
+		// or the admin-post Bridge_Admin::handle_disconnect() — BEFORE its
+		// response is sent, and run_live_check() budgets
 		// LIVE_CHECK_BUDGET_SECONDS = 20 with an 8s home timeout, which on a
 		// host with max_execution_time = 30 can fatal. Teardown itself would
 		// have completed (every delete_option() above precedes this), but the
-		// redirect would never run, so the one action an operator reaches for
-		// when the bridge has gone wrong would APPEAR broken. A single event
-		// at time() fires on the very next request — the redirect — so the
-		// fresh-list guarantee is kept and nothing blocks.
+		// response would never arrive, so the one action an operator reaches
+		// for when the bridge has gone wrong would APPEAR broken. A single
+		// event at time() fires on the very next request, so the fresh-list
+		// guarantee is kept and nothing blocks.
 		if ( class_exists( '\\Consentinel\\Scanner' ) ) {
 			wp_schedule_single_event( time(), \Consentinel\Scanner::LIVE_CHECK_HOOK );
 		}
 	}
 
 	/**
-	 * site_status(), cached ~2 minutes so the Cloud tab (and anything else
+	 * site_status(), cached ~2 minutes so the Cloud screen (and anything else
 	 * that wants live status) doesn't fire an HTTP request to Cloud on every
 	 * admin page render. Adds a 'checked_at' timestamp (unix time) to the
 	 * returned array, set at the moment the underlying call was actually
 	 * made — absent from a cache-hit's stored value, it's part of what's
 	 * cached, so it correctly reflects when the real check happened, not
 	 * when it was read.
+	 *
+	 * This one MAY block for up to site_status()'s 15-second timeout, so only
+	 * the Cloud screen's own request calls it (GET consentinel/v1/admin/cloud
+	 * and the Cloud screen's actions). Everything that renders on a general
+	 * admin load reads stored_status() instead.
 	 */
 	public static function cached_status(): array {
-		$cached = get_transient( self::OPT_STATUS_CACHE );
-		if ( is_array( $cached ) ) {
+		$cached = self::stored_status();
+		if ( null !== $cached ) {
 			return $cached;
 		}
 		$status               = self::site_status();
 		$status['checked_at'] = time();
 		set_transient( self::OPT_STATUS_CACHE, $status, 2 * MINUTE_IN_SECONDS );
 		return $status;
+	}
+
+	/**
+	 * The status cached_status() last stored, or null when none is cached.
+	 * NEVER asks Cloud. The app's bootstrap, GET /admin/state, the Overview and
+	 * every save response read this, so an ordinary Consentinel screen load
+	 * cannot wait on Cloud; a null here means "not checked recently", never a
+	 * state of the connection.
+	 *
+	 * @return array|null
+	 */
+	public static function stored_status(): ?array {
+		$cached = get_transient( self::OPT_STATUS_CACHE );
+		return is_array( $cached ) ? $cached : null;
 	}
 
 	/** Force the next cached_status() call to hit Cloud again. */
@@ -1166,16 +1187,31 @@ class Bridge {
 	}
 
 	/**
-	 * Which instant-save toggles remain editable while locked. auto_block and
-	 * output_buffer_gating are HOST-RESOURCE switches (whether this server
-	 * runs each gating layer), not consent policy — WHICH trackers are gated
-	 * is Cloud's. Everything else, including unknown future keys, locks
-	 * (fail closed).
+	 * The settings a site keeps editing locally while Cloud drives its
+	 * frontend. auto_block and output_buffer_gating are HOST-RESOURCE switches
+	 * (whether this server runs each gating layer), not consent policy — WHICH
+	 * trackers are gated is Cloud's.
+	 *
+	 * THE ONE LIST. Admin_Service::LOCKED_EDITABLE is this constant (it
+	 * decides which keys a bridged settings save may write, and the REST state
+	 * sends it to the app as `bridge.editable`), and toggle_locked() reads it.
+	 * The app keeps its own copy in src/app/settings/model.js, which
+	 * dev/tests/test-admin-service.php checks against this one.
+	 */
+	const LOCAL_TOGGLES = [ 'auto_block', 'output_buffer_gating' ];
+
+	/**
+	 * Whether a setting is locked because Cloud drives this site's frontend:
+	 * True for every key outside LOCAL_TOGGLES while frontend_locked(),
+	 * including unknown future keys (fail closed); false for every key when
+	 * the site is not locked. The per-key form of the rule Admin_Service
+	 * applies to a whole settings save; its one production caller, the
+	 * instant-save AJAX endpoint, was removed with the PHP admin.
 	 */
 	public static function toggle_locked( string $key ): bool {
 		if ( ! self::frontend_locked() ) {
 			return false;
 		}
-		return ! in_array( $key, [ 'auto_block', 'output_buffer_gating' ], true );
+		return ! in_array( $key, self::LOCAL_TOGGLES, true );
 	}
 }

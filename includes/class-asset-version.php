@@ -610,9 +610,15 @@ class Asset_Version {
 		}
 	}
 
-	public static function render_notice(): void {
+	/**
+	 * The notice as plain-text data, or null exactly when render_notice() prints
+	 * nothing. Strings are translated but NOT escaped.
+	 *
+	 * @return array{id:string,tone:string,title:string,body:string,actions:array}|null
+	 */
+	public static function notice( ?string $base_url = null ): ?array {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
+			return null;
 		}
 
 		// staged_problem(), NOT problem(). A client-reported mismatch is raised
@@ -628,7 +634,7 @@ class Asset_Version {
 		// staged half directly cannot express that bug.
 		$problem = self::staged_problem();
 		if ( ! $problem ) {
-			return;
+			return null;
 		}
 
 		// Dismissal is per version: a new release re-raises the notice, because
@@ -636,22 +642,47 @@ class Asset_Version {
 		// upgrade. Site Health keeps the durable record either way, so
 		// dismissing hides the nag without hiding the finding.
 		if ( get_option( self::DISMISSED_OPTION ) === CONSENTINEL_VERSION ) {
-			return;
+			return null;
 		}
 
 		$copy    = self::describe( $problem );
-		$dismiss = wp_nonce_url(
-			add_query_arg( 'consentinel_dismiss_asset_version', '1' ),
-			'consentinel_dismiss_asset_version'
+		// A plain URL, not wp_nonce_url(), which escapes it: See
+		// Consent_Health::notice().
+		$dismiss = add_query_arg(
+			'_wpnonce',
+			wp_create_nonce( 'consentinel_dismiss_asset_version' ),
+			null === $base_url ? add_query_arg( 'consentinel_dismiss_asset_version', '1' ) : add_query_arg( 'consentinel_dismiss_asset_version', '1', $base_url )
 		);
+
+		return [
+			'id'      => 'asset_version',
+			'tone'    => 'error' === $copy['severity'] ? 'error' : 'warning',
+			'title'   => $copy['title'],
+			'body'    => $copy['body'],
+			'actions' => [
+				[
+					'label'  => __( 'Dismiss until the next update', 'consentinel-cookie-consent' ),
+					'url'    => $dismiss,
+					'method' => 'get',
+					'fields' => [],
+				],
+			],
+		];
+	}
+
+	public static function render_notice(): void {
+		$notice = self::notice();
+		if ( null === $notice ) {
+			return;
+		}
 
 		printf(
 			'<div class="notice notice-%1$s"><p><strong>%2$s</strong> %3$s</p><p><a href="%4$s">%5$s</a></p></div>',
-			esc_attr( 'error' === $copy['severity'] ? 'error' : 'warning' ),
-			esc_html( $copy['title'] ),
-			esc_html( $copy['body'] ),
-			esc_url( $dismiss ),
-			esc_html__( 'Dismiss until the next update', 'consentinel-cookie-consent' )
+			esc_attr( $notice['tone'] ),
+			esc_html( $notice['title'] ),
+			esc_html( $notice['body'] ),
+			esc_url( $notice['actions'][0]['url'] ),
+			esc_html( $notice['actions'][0]['label'] )
 		);
 	}
 

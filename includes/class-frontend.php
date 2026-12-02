@@ -1776,7 +1776,9 @@ class Frontend {
 	 * on its accent-colored track), and --cg-bg-fg for muted text on the
 	 * banner/modal background (e.g. the per-category descriptions) — both keep
 	 * their content legible instead of white-on-white / dark-on-dark whatever
-	 * colors are chosen. Values are stored pre-sanitized as hex colors; the
+	 * colors are chosen. --cg-brand-strip is the "Powered by Consentinel"
+	 * strip: the background with 7% of --cg-bg-fg blended in, opaque, the same
+	 * value Cloud's banner computes. Values are stored pre-sanitized as hex colors; the
 	 * caller still esc_attr()s the whole string. The banner otherwise inherits
 	 * theme / Elementor typography, so these only override color.
 	 */
@@ -1786,7 +1788,7 @@ class Frontend {
 			(string) ( $settings['banner_font_custom'] ?? '' )
 		);
 		return sprintf(
-			'--cg-accent:%1$s;--cg-accent-fg:%2$s;--cg-bg:%3$s;--cg-bg-fg:%4$s;--cg-border:%5$s;--cg-title:%6$s;--cg-fg:%7$s;--cg-font:%8$s;--cg-font-size:%9$dpx;--cg-title-size:%10$dpx;--cg-radius:%11$dpx;--cg-btn-radius:%12$dpx;--cg-btn-transform:%13$s',
+			'--cg-accent:%1$s;--cg-accent-fg:%2$s;--cg-bg:%3$s;--cg-bg-fg:%4$s;--cg-border:%5$s;--cg-title:%6$s;--cg-fg:%7$s;--cg-font:%8$s;--cg-font-size:%9$dpx;--cg-title-size:%10$dpx;--cg-radius:%11$dpx;--cg-btn-radius:%12$dpx;--cg-btn-transform:%13$s;--cg-brand-strip:%14$s',
 			$settings['accent_color'],
 			consentinel_contrast_color( $settings['accent_color'] ),
 			$settings['banner_bg_color'],
@@ -1799,7 +1801,12 @@ class Frontend {
 			(int) $settings['banner_title_size'],
 			(int) $settings['banner_radius'],
 			(int) $settings['banner_button_radius'],
-			( ( $settings['banner_button_case'] ?? 'none' ) === 'uppercase' ) ? 'uppercase' : 'none'
+			( ( $settings['banner_button_case'] ?? 'none' ) === 'uppercase' ) ? 'uppercase' : 'none',
+			consentinel_mix_color(
+				consentinel_contrast_color( $settings['banner_bg_color'] ),
+				$settings['banner_bg_color'],
+				0.07
+			)
 		);
 	}
 
@@ -1823,7 +1830,6 @@ class Frontend {
 	public const BRANDBAR_ALLOWED_HTML = [
 		'div'  => [ 'class' => [] ],
 		'a'    => [ 'class' => [], 'href' => [], 'target' => [], 'rel' => [], 'aria-label' => [], 'tabindex' => [] ],
-		'img'  => [ 'class' => [], 'src' => [], 'alt' => [] ],
 		'span' => [ 'class' => [], 'aria-hidden' => [] ],
 	];
 
@@ -1844,12 +1850,15 @@ class Frontend {
 		if ( ! apply_filters( 'consentinel_show_branding', (bool) Settings::get( 'show_branding' ) ) ) {
 			return '';
 		}
+		// The logo is a CSS mask (banner.css, assets/img/consentinel-logo-black.svg),
+		// not an <img>: A mask is painted with --cg-bg-fg, so the logo is black
+		// or white, whichever reads better on the owner's background, the same
+		// way the cookie and the shield are drawn. The link's aria-label is its
+		// accessible name; the drawn logo is decorative.
 		return sprintf(
-			'<div class="cg-brandbar"><a class="cg-brandbar__link" href="%s" target="_blank" rel="noopener noreferrer" aria-label="%s"><img class="cg-brandbar__logo" src="%s" alt="%s"></a></div>',
+			'<div class="cg-brandbar"><a class="cg-brandbar__link" href="%s" target="_blank" rel="noopener noreferrer" aria-label="%s"><span class="cg-brandbar__logo" aria-hidden="true"></span></a></div>',
 			esc_url( $this->brand_url( $placement ) ),
-			esc_attr__( 'Consentinel — cookie consent by sliStudios', 'consentinel-cookie-consent' ),
-			esc_url( CONSENTINEL_URL . 'assets/img/consentinel-logo-01-gold-solid.svg' ),
-			esc_attr__( 'Consentinel', 'consentinel-cookie-consent' )
+			esc_attr__( 'Consentinel — cookie consent by sliStudios', 'consentinel-cookie-consent' )
 		);
 	}
 

@@ -113,15 +113,35 @@ function consentinel_uninstall_require_class( string $file, string $fqcn ): bool
 	return class_exists( $fqcn );
 }
 
-function consentinel_uninstall_blocked_by_hold(): bool {
+/**
+ * The Legal Hold rule, the one implementation behind both uninstall and the
+ * admin's Clear Consent Log.
+ *
+ * 'none'        Not connected to Consentinel Cloud (Legal Hold is a Cloud
+ *               feature), or Cloud answered and reports no hold.
+ * 'held'        Cloud reports a Legal Hold on this site.
+ * 'unconfirmed' Connected, but Cloud did not answer (unreachable, or it
+ *               rejected the token). Treated as held: Records are never
+ *               destroyed on the strength of a question nobody answered.
+ *
+ * Asks Cloud live (Bridge::site_status()), never the cached Cloud status, so
+ * a hold set a minute ago is seen.
+ *
+ * @return string 'none', 'held' or 'unconfirmed'.
+ */
+function consentinel_legal_hold_state(): string {
 	if ( ! consentinel_uninstall_load_bridge() || ! \Consentinel\Bridge::is_bridged() ) {
-		return false;
+		return 'none';
 	}
 	$status = \Consentinel\Bridge::site_status();
 	if ( empty( $status['ok'] ) ) {
-		return true; // unreachable while bridged → do not destroy evidence
+		return 'unconfirmed'; // unreachable while bridged → do not destroy evidence
 	}
-	return ! empty( $status['legal_hold'] );
+	return empty( $status['legal_hold'] ) ? 'none' : 'held';
+}
+
+function consentinel_uninstall_blocked_by_hold(): bool {
+	return 'none' !== consentinel_legal_hold_state();
 }
 
 /**

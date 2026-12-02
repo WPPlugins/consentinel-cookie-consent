@@ -6,9 +6,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Cloud-connect admin surface. Deliberately its own file, not grown into the
- * 1,255-line class-admin.php (bridge spec §6). Renders the Connect button and
- * handles the OAuth-style return leg.
+ * Cloud-connect admin surface. Deliberately its own file, apart from
+ * class-admin.php (bridge spec §6). Handles the admin-post Cloud actions and
+ * the OAuth-style return leg, and renders the two bridge notices (severance,
+ * stale config) that print on every other wp-admin screen. The Cloud screen
+ * itself is the React app's (Admin_View::cloud()).
  */
 class Bridge_Admin {
 
@@ -18,8 +20,6 @@ class Bridge_Admin {
 		add_action( 'admin_post_consentinel_bridge_refresh', [ __CLASS__, 'handle_refresh' ] );
 		add_action( 'admin_post_consentinel_bridge_sync_now', [ __CLASS__, 'handle_sync_now' ] );
 		add_action( 'admin_post_consentinel_bridge_disconnect', [ __CLASS__, 'handle_disconnect' ] );
-		add_action( 'admin_notices', [ __CLASS__, 'render_notices' ] );
-		add_action( 'admin_notices', [ __CLASS__, 'render_sync_notice' ] );
 		add_action( 'admin_notices', [ __CLASS__, 'render_severance_notice' ] );
 		add_action( 'admin_notices', [ __CLASS__, 'render_stale_notice' ] );
 		add_action( 'admin_post_consentinel_bridge_dismiss_stale', [ __CLASS__, 'handle_dismiss_stale' ] );
@@ -79,7 +79,7 @@ class Bridge_Admin {
 		check_admin_referer( 'consentinel_connect' );
 		$blocker = Bridge::connect_blocker();
 		if ( '' !== $blocker ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=consentinel&tab=cloud&consentinel_bridge=' . $blocker ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=consentinel&view=cloud&consentinel_bridge=' . $blocker ) );
 			exit;
 		}
 		// Allow-listed for this redirect only — see allow_cloud_redirect().
@@ -90,31 +90,56 @@ class Bridge_Admin {
 		exit;
 	}
 
-	/** Nonce-checked "check again": drop the cached status and reload the tab. */
+	/**
+	 * Nonce-checked "Check again" as an admin-post action: Drop the cached
+	 * status and go to the Cloud screen. No screen posts here since the PHP
+	 * Cloud tab was removed (the app uses POST consentinel/v1/admin/cloud/refresh);
+	 * the handler stays registered for a hand-built form post.
+	 */
 	public static function handle_refresh(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Insufficient permissions.', 'consentinel-cookie-consent' ) );
 		}
 		check_admin_referer( 'consentinel_bridge_refresh' );
 		Bridge::clear_status_cache();
-		wp_safe_redirect( admin_url( 'admin.php?page=consentinel&tab=cloud' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=consentinel&view=cloud' ) );
 		exit;
 	}
 
-	/** Nonce-checked "Sync now": pull the bridged config and reload the tab. */
+	/**
+	 * Pull the bridged config and the scan summary, and say what happened.
+	 *
+	 * ONE implementation behind the admin-post button and the REST route, so the
+	 * two can never report different outcomes for the same sync.
+	 *
+	 * The button ran correctly and changed nothing whenever Cloud has no
+	 * published config, and said nothing, so a correct no-op was
+	 * indistinguishable from a broken button. The outcome is reported.
+	 *
+	 * @return string 'ok' | 'unpublished' | 'failed'
+	 */
+	public static function sync_now(): string {
+		$pulled = Bridge::pull_config();
+		Bridge::pull_scan_summary();
+		return ! $pulled ? 'failed' : ( Bridge::awaiting_publish() ? 'unpublished' : 'ok' );
+	}
+
+	/**
+	 * Nonce-checked "Sync config now" as an admin-post action: Pull the bridged
+	 * config and go to the Cloud screen with the outcome flag, which the app
+	 * shows once (Admin_View::toast_for_flags()). No screen posts here since
+	 * the PHP Cloud tab was removed (the app uses POST
+	 * consentinel/v1/admin/cloud/sync); the handler stays registered for a
+	 * hand-built form post.
+	 */
 	public static function handle_sync_now(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Insufficient permissions.', 'consentinel-cookie-consent' ) );
 		}
 		check_admin_referer( 'consentinel_bridge_sync_now' );
-		$pulled = Bridge::pull_config();
-		Bridge::pull_scan_summary();
-		// The button ran correctly and changed nothing whenever Cloud has no
-		// published config — and said nothing, so a correct no-op was
-		// indistinguishable from a broken button. Report the outcome.
-		$result = ! $pulled ? 'failed' : ( Bridge::awaiting_publish() ? 'unpublished' : 'ok' );
+		$result = self::sync_now();
 		wp_safe_redirect(
-			admin_url( 'admin.php?page=consentinel&tab=cloud&consentinel_sync=' . $result )
+			admin_url( 'admin.php?page=consentinel&view=cloud&consentinel_sync=' . $result )
 		);
 		exit;
 	}
@@ -133,8 +158,13 @@ class Bridge_Admin {
 		}
 		check_admin_referer( 'consentinel_bridge_disconnect' );
 		Bridge::unbridge();
-		wp_safe_redirect( admin_url( 'admin.php?page=consentinel&tab=cloud&consentinel_bridge=disconnected' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=consentinel&view=cloud&consentinel_bridge=disconnected' ) );
 		exit;
+	}
+
+	/** Suppress the stale-config notice for 30 days (shared by the button and the REST route). */
+	public static function dismiss_stale(): void {
+		update_option( Bridge::OPT_STALE_DISMISSED_UNTIL, time() + 30 * DAY_IN_SECONDS, false );
 	}
 
 	/**
@@ -146,7 +176,7 @@ class Bridge_Admin {
 			wp_die( esc_html__( 'Insufficient permissions.', 'consentinel-cookie-consent' ) );
 		}
 		check_admin_referer( 'consentinel_bridge_dismiss_stale' );
-		update_option( Bridge::OPT_STALE_DISMISSED_UNTIL, time() + 30 * DAY_IN_SECONDS, false );
+		self::dismiss_stale();
 		$back = wp_get_referer();
 		wp_safe_redirect( $back ? $back : admin_url() );
 		exit;
@@ -184,69 +214,9 @@ class Bridge_Admin {
 			}
 		}
 
-		$dest = admin_url( 'admin.php?page=consentinel&tab=cloud&consentinel_bridge=' . ( $ok ? 'connected' : 'failed' ) );
+		$dest = admin_url( 'admin.php?page=consentinel&view=cloud&consentinel_bridge=' . ( $ok ? 'connected' : 'failed' ) );
 		wp_safe_redirect( $dest );
 		exit;
-	}
-
-	/** Renders the "Sync config now" outcome. Separate flag from the connect
-	 *  notices so the two can never mask each other. */
-	public static function render_sync_notice(): void {
-		if ( empty( $_GET['consentinel_sync'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- post-redirect notice flag; presence only, no state change.
-			return;
-		}
-		$state = sanitize_key( wp_unslash( $_GET['consentinel_sync'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- post-redirect notice flag, sanitized to a key and only used to pick a message.
-		if ( 'ok' === $state ) {
-			self::render_toast( __( 'Synced with Consentinel Cloud.', 'consentinel-cookie-consent' ) );
-		} elseif ( 'unpublished' === $state ) {
-			self::render_toast(
-				__( 'Synced — but nothing is published in Cloud yet, so there was nothing to apply. Publish your banner in Cloud to hand this site over.', 'consentinel-cookie-consent' )
-			);
-		} elseif ( 'failed' === $state ) {
-			self::render_toast(
-				__( 'Could not reach Consentinel Cloud. This site kept its last known settings — nothing changed.', 'consentinel-cookie-consent' )
-			);
-		}
-	}
-
-	/** Renders the connect/disconnect result after the callback redirect. */
-	public static function render_notices(): void {
-		if ( empty( $_GET['consentinel_bridge'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- post-redirect notice flag; presence only, no state change.
-			return;
-		}
-		$state = sanitize_key( wp_unslash( $_GET['consentinel_bridge'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- post-redirect notice flag, sanitized to a key and only used to pick a message.
-		if ( 'connected' === $state ) {
-			// The old copy said "Cloud is now the system of record" unconditionally,
-			// which is FALSE until something is published — the plugin is still
-			// serving its own banner at that point.
-			if ( Bridge::awaiting_publish() ) {
-				self::render_toast(
-					__( 'Connected to Consentinel Cloud. Nothing is published there yet, so this site is still using its own Consentinel banner and blocking — publish in Cloud to hand it over.', 'consentinel-cookie-consent' )
-				);
-			} else {
-				self::render_toast( __( 'Connected to Consentinel Cloud. Cloud is now the system of record for this site.', 'consentinel-cookie-consent' ) );
-			}
-		} elseif ( 'disconnected' === $state ) {
-			self::render_toast( __( 'Disconnected from Consentinel Cloud. This site is now using its own Consentinel settings for the banner and blocking.', 'consentinel-cookie-consent' ) );
-		} elseif ( 'failed' === $state ) {
-			self::render_toast( __( 'Could not connect to Consentinel Cloud. Please try again.', 'consentinel-cookie-consent' ), 'error' );
-		} elseif ( 'host_mismatch' === $state ) {
-			self::render_toast( __( 'Consentinel Cloud couldn\'t start the connection: this site\'s Site Address and WordPress Address are on different domains, and Cloud verifies a single domain per site. Both need to be on the same domain for this site to connect.', 'consentinel-cookie-consent' ), 'error' );
-		} elseif ( 'subpath' === $state ) {
-			self::render_toast( __( 'Consentinel Cloud couldn\'t start the connection: this site is served from a subfolder path, and Cloud verifies one dedicated domain per site. Connect a site that has its own domain or subdomain — for example, by mapping a dedicated domain onto this subsite.', 'consentinel-cookie-consent' ), 'error' );
-		}
-	}
-
-	/**
-	 * Compact, dismissible feedback for a completed bridge action. Persistent
-	 * bridge safety conditions still use their dedicated notices below.
-	 *
-	 * @param string $message Display message.
-	 * @param string $tone    Visual tone.
-	 * @return void
-	 */
-	private static function render_toast( string $message, string $tone = 'success' ): void {
-		echo '<div class="cg-toast cg-toast--' . esc_attr( $tone ) . '" role="status" aria-live="polite"><p>' . esc_html( $message ) . '</p><button type="button" class="cg-toast__close" aria-label="' . esc_attr__( 'Dismiss notice', 'consentinel-cookie-consent' ) . '"><span aria-hidden="true">&times;</span></button></div>';
 	}
 
 	/**
@@ -259,16 +229,37 @@ class Bridge_Admin {
 	 * restore the silence the whole feature exists to remove.
 	 */
 	public static function render_severance_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		$state = Bridge::severance_state()['state'];
-		if ( 'none' === $state ) {
+		$notice = self::severance_notice();
+		if ( null === $notice ) {
 			return;
 		}
 
+		printf(
+			'<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
+			esc_html( $notice['body'] ),
+			esc_url( $notice['actions'][0]['url'] ),
+			esc_html( $notice['actions'][0]['label'] )
+		);
+	}
+
+	/**
+	 * The severance notice as plain-text data, or null exactly when
+	 * render_severance_notice() prints nothing. The notice has no separate
+	 * heading, so `title` is empty; the sentence is the body.
+	 *
+	 * @return array{id:string,tone:string,title:string,body:string,actions:array}|null
+	 */
+	public static function severance_notice(): ?array {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return null;
+		}
+		$state = Bridge::severance_state()['state'];
+		if ( 'none' === $state ) {
+			return null;
+		}
+
 		// $msg is built RAW here — plain translated text, no esc_html() at this
-		// stage — and escaped exactly once, at the printf() below. Escaping it
+		// stage — and escaped exactly once, in render_severance_notice(). Escaping it
 		// twice (once here, once there) would double-encode the apostrophes
 		// already in these strings; escaping it only here left the printf()
 		// call needing a suppression, since the sniff cannot see across the
@@ -297,12 +288,23 @@ class Bridge_Admin {
 			}
 		}
 
-		printf(
-			'<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
-			esc_html( $msg ),
-			esc_url( admin_url( 'admin.php?page=consentinel&tab=cloud' ) ),
-			esc_html__( 'Open the Cloud tab', 'consentinel-cookie-consent' )
-		);
+		return [
+			'id'      => 'bridge_severance',
+			'tone'    => 'warning',
+			'title'   => '',
+			'body'    => $msg,
+			'actions' => [ self::cloud_view_action() ],
+		];
+	}
+
+	/** The "Open the Cloud screen" link both bridge notices carry. */
+	private static function cloud_view_action(): array {
+		return [
+			'label'  => __( 'Open the Cloud screen', 'consentinel-cookie-consent' ),
+			'url'    => admin_url( 'admin.php?page=consentinel&view=cloud' ),
+			'method' => 'get',
+			'fields' => [],
+		];
 	}
 
 	/**
@@ -324,20 +326,49 @@ class Bridge_Admin {
 	 * being down from this host blocking outbound.
 	 */
 	public static function render_stale_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		$stale = Bridge::staleness_state();
-		if ( 'stale' !== $stale['state'] ) {
-			return;
-		}
-		$until = get_option( Bridge::OPT_STALE_DISMISSED_UNTIL, 0 );
-		if ( is_numeric( $until ) && (int) $until > time() ) {
+		$notice = self::stale_notice();
+		if ( null === $notice ) {
 			return;
 		}
 
+		// Both actions come from the data: the Cloud link (get) and the dismiss
+		// form (post). The form is printed with wp_nonce_field() so the
+		// handler's wp_get_referer() has its _wp_http_referer.
+		$cloud   = $notice['actions'][0];
+		$dismiss = $notice['actions'][1];
+
+		echo '<div class="notice notice-warning"><p>' . esc_html( $notice['body'] ) .
+			' <a href="' . esc_url( $cloud['url'] ) . '">' .
+			esc_html( $cloud['label'] ) . '</a></p>';
+		echo '<form method="post" action="' . esc_url( $dismiss['url'] ) . '" style="margin:0 0 8px">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( $dismiss['fields']['action'] ) . '" />';
+		wp_nonce_field( 'consentinel_bridge_dismiss_stale' );
+		echo '<button type="submit" class="button-link">' . esc_html( $dismiss['label'] ) . '</button>';
+		echo '</form></div>';
+	}
+
+	/**
+	 * The stale notice as plain-text data, or null exactly when
+	 * render_stale_notice() prints nothing (no capability, not stale, or
+	 * dismissed). Its dismiss action is a POST form, not a link.
+	 *
+	 * @return array{id:string,tone:string,title:string,body:string,actions:array}|null
+	 */
+	public static function stale_notice(): ?array {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return null;
+		}
+		$stale = Bridge::staleness_state();
+		if ( 'stale' !== $stale['state'] ) {
+			return null;
+		}
+		$until = get_option( Bridge::OPT_STALE_DISMISSED_UNTIL, 0 );
+		if ( is_numeric( $until ) && (int) $until > time() ) {
+			return null;
+		}
+
 		$synced_at = get_option( Bridge::OPT_CONFIG_SYNCED_AT, 0 );
-		// Built RAW, escaped exactly once at the echo below — see the comment
+		// Built RAW, escaped exactly once in render_stale_notice() — see the comment
 		// above render_severance_notice()'s $msg for why double-escaping is the
 		// wrong direction to fix here.
 		$msg = sprintf(
@@ -346,148 +377,23 @@ class Bridge_Admin {
 			human_time_diff( (int) $synced_at )
 		);
 
-		echo '<div class="notice notice-warning"><p>' . esc_html( $msg ) .
-			' <a href="' . esc_url( admin_url( 'admin.php?page=consentinel&tab=cloud' ) ) . '">' .
-			esc_html__( 'Open the Cloud tab', 'consentinel-cookie-consent' ) . '</a></p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0 0 8px">';
-		echo '<input type="hidden" name="action" value="consentinel_bridge_dismiss_stale" />';
-		wp_nonce_field( 'consentinel_bridge_dismiss_stale' );
-		echo '<button type="submit" class="button-link">' . esc_html__( 'Dismiss for 30 days', 'consentinel-cookie-consent' ) . '</button>';
-		echo '</form></div>';
-	}
-
-	/** Renders the `action=consentinel_connect` form. $label is already translated. */
-	private static function render_connect_form( string $label, string $css_class = 'button-primary' ): void {
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="consentinel_connect" />';
-		wp_nonce_field( 'consentinel_connect' );
-		echo '<button type="submit" class="button ' . esc_attr( $css_class ) . '">' . esc_html( $label ) . '</button>';
-		echo '</form>';
-	}
-
-	/**
-	 * The Disconnect form. Destructive, so it is confirm()-gated and styled
-	 * with core's destructive link class unless it is being promoted alongside
-	 * Reconnect on a severed bridge.
-	 */
-	private static function render_disconnect_form( bool $promote ): void {
-		$confirm = __( 'Disconnect this site from Consentinel Cloud? This site will go back to using its own Consentinel banner and blocking settings. You can reconnect at any time.', 'consentinel-cookie-consent' );
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block" onsubmit="return confirm(\'' . esc_js( $confirm ) . '\');">';
-		echo '<input type="hidden" name="action" value="consentinel_bridge_disconnect" />';
-		wp_nonce_field( 'consentinel_bridge_disconnect' );
-		echo '<button type="submit" class="button ' . ( $promote ? 'button-secondary' : 'button-link-delete' ) . '">' .
-			esc_html__( 'Disconnect', 'consentinel-cookie-consent' ) . '</button>';
-		echo '</form>';
-	}
-
-	/** The tab body — call from class-admin's tab router for tab=cloud. */
-	public static function render_tab(): void {
-		echo '<div class="consentinel-cloud-tab">';
-		if ( Bridge::is_bridged() ) {
-			$status  = Bridge::cached_status();
-			$display = Bridge::status_display( $status );
-
-			// Checked FIRST, and it outranks 'verified': a site can be connected
-			// and fully verified while Cloud has published nothing, in which case
-			// "Cloud is the system of record" is simply untrue — the plugin is
-			// still serving its own banner and blocking. That combination is what
-			// the onboarding walkthrough kept landing in, and the old copy
-			// asserted the opposite of what was happening.
-			if ( Bridge::awaiting_publish() ) {
-				$cloud = Bridge::cloud_site_url( '/customize' );
-				echo '<div class="notice notice-warning inline" style="margin:0 0 12px"><p>' .
-					esc_html__( 'Connected, but nothing has been published in Consentinel Cloud yet — so this site is still using its own Consentinel banner and blocking. That is deliberate: Cloud only takes over once it has a banner to serve, so a connected-but-empty account can never leave this site unprotected.', 'consentinel-cookie-consent' );
-				if ( '' !== $cloud ) {
-					echo ' <a href="' . esc_url( $cloud ) . '" target="_blank" rel="noopener noreferrer"><strong>' .
-						esc_html__( 'Publish your banner in Cloud', 'consentinel-cookie-consent' ) .
-						'</strong></a> ' . esc_html__( 'to hand this site over.', 'consentinel-cookie-consent' );
-				}
-				echo '</p></div>';
-			} elseif ( 'verified' === $display['state'] ) {
-				echo '<div class="notice notice-success inline" style="margin:0 0 12px"><p>' .
-					esc_html__( 'Connected and verified. Consentinel Cloud is the system of record for this site.', 'consentinel-cookie-consent' ) .
-					'</p></div>';
-			} elseif ( 'unverified' === $display['state'] ) {
-				echo '<div class="notice notice-warning inline" style="margin:0 0 12px"><p>' .
-					esc_html__( 'Connected, but this site\'s domain isn\'t verified yet. Cloud verifies by fetching a one-time challenge from your domain; if that can\'t be reached it falls back to DNS verification.', 'consentinel-cookie-consent' ) .
-					'</p></div>';
-			} elseif ( 'revoked' === $display['state'] ) {
-				echo '<div class="notice notice-warning inline" style="margin:0 0 12px"><p>' .
-					esc_html__( 'Connected, but Consentinel Cloud is rejecting this site\'s connection. The site may have been removed from Cloud, or this connection may have been replaced. Reconnect if the site still exists in Cloud, or disconnect to go back to this site\'s own Consentinel settings.', 'consentinel-cookie-consent' ) .
-					'</p></div>';
-			} else { // 'unreachable'
-				$stale = Bridge::staleness_state();
-				echo '<div class="notice notice-warning inline" style="margin:0 0 12px"><p>' .
-					( 'stale' === $stale['state']
-						? sprintf(
-							/* translators: %s: human-readable time diff since the last successful Cloud sync, e.g. "3 days" or "45 mins" */
-							esc_html__( 'Connected, but Consentinel Cloud can\'t be reached, and this site\'s settings are now %s old. The site keeps using that last configuration, so anything changed in the dashboard since then hasn\'t reached it.', 'consentinel-cookie-consent' ),
-							esc_html( human_time_diff( (int) get_option( Bridge::OPT_CONFIG_SYNCED_AT, 0 ) ) )
-						)
-						: esc_html__( 'Connected, but Consentinel Cloud can\'t be reached right now. This is usually temporary — the site keeps using the last configuration Cloud published.', 'consentinel-cookie-consent' ) ) .
-					'</p></div>';
-			}
-
-			if ( isset( $status['checked_at'] ) ) {
-				echo '<p class="description">' . sprintf(
-					/* translators: %s: human-readable time diff, e.g. "2 minutes" */
-					esc_html__( 'Last checked: %s ago.', 'consentinel-cookie-consent' ),
-					esc_html( human_time_diff( (int) $status['checked_at'] ) )
-				) . '</p>';
-			}
-
-			$cdisp = Bridge::config_display(
-				Bridge::config(),
-				get_option( Bridge::OPT_CONFIG_SYNCED_AT, 0 )
-			);
-			if ( 'synced' === $cdisp['state'] ) {
-				echo '<p class="description">' . sprintf(
-					/* translators: 1: config version number, 2: human-readable time diff, e.g. "2 minutes" */
-					esc_html__( 'Cloud config v%1$d — last synced %2$s ago.', 'consentinel-cookie-consent' ),
-					(int) $cdisp['version'],
-					$cdisp['synced_at']
-						? esc_html( human_time_diff( $cdisp['synced_at'] ) )
-						: esc_html__( 'unknown', 'consentinel-cookie-consent' )
-				) . '</p>';
-			} elseif ( 'reverted' === Bridge::severance_state()['state'] ) {
-				echo '<p class="description">' .
-					esc_html__( 'Bridged delivery is off: Consentinel Cloud rejected this site\'s connection, so this site went back to its own Consentinel settings. Reconnect to resume Cloud management, or disconnect to clear the connection.', 'consentinel-cookie-consent' ) .
-					'</p>';
-			} else {
-				echo '<p class="description">' .
-					esc_html__( 'No published Cloud config yet — publish this site in the Cloud dashboard to activate bridged delivery.', 'consentinel-cookie-consent' ) .
-					'</p>';
-			}
-
-			echo '<div>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin-right:8px">';
-			echo '<input type="hidden" name="action" value="consentinel_bridge_refresh" />';
-			wp_nonce_field( 'consentinel_bridge_refresh' );
-			echo '<button type="submit" class="button-link">' . esc_html__( 'Check again', 'consentinel-cookie-consent' ) . '</button>';
-			echo '</form>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin-right:8px">';
-			echo '<input type="hidden" name="action" value="consentinel_bridge_sync_now" />';
-			wp_nonce_field( 'consentinel_bridge_sync_now' );
-			echo '<button type="submit" class="button-link">' . esc_html__( 'Sync config now', 'consentinel-cookie-consent' ) . '</button>';
-			echo '</form>';
-			if ( ! empty( $display['reconnect'] ) ) {
-				echo '<span style="display:inline-block;margin-right:8px">';
-				self::render_connect_form( __( 'Reconnect', 'consentinel-cookie-consent' ), 'button-secondary' );
-				echo '</span>';
-			}
-			// Always available while bridged, and given equal weight to
-			// Reconnect whenever Cloud is rejecting or unreachable — Reconnect
-			// cannot succeed against a site that no longer exists in Cloud, and
-			// offering it alone steers the operator toward the one action that
-			// is guaranteed to fail.
-			$severed = in_array( $display['state'], [ 'revoked', 'unreachable' ], true );
-			self::render_disconnect_form( $severed );
-			echo '</div>';
-		} else {
-			echo '<p>' . esc_html__( 'Connect this site to Consentinel Cloud to manage consent from the cloud dashboard.', 'consentinel-cookie-consent' ) . '</p>';
-			self::render_connect_form( __( 'Connect to Consentinel Cloud', 'consentinel-cookie-consent' ) );
-		}
-		echo '<p class="description">' . esc_html__( 'Compliance tooling, not legal advice.', 'consentinel-cookie-consent' ) . '</p>';
-		echo '</div>';
+		return [
+			'id'      => 'bridge_stale',
+			'tone'    => 'warning',
+			'title'   => '',
+			'body'    => $msg,
+			'actions' => [
+				self::cloud_view_action(),
+				[
+					'label'  => __( 'Dismiss for 30 days', 'consentinel-cookie-consent' ),
+					'url'    => admin_url( 'admin-post.php' ),
+					'method' => 'post',
+					'fields' => [
+						'action'   => 'consentinel_bridge_dismiss_stale',
+						'_wpnonce' => wp_create_nonce( 'consentinel_bridge_dismiss_stale' ),
+					],
+				],
+			],
+		];
 	}
 }

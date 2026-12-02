@@ -37,11 +37,11 @@ class Settings {
 			'banner_radius'        => 12,       // px — banner/card corner radius
 			'banner_button_radius' => 8,        // px — button corner radius
 			'banner_button_case'   => 'none',   // none | uppercase — button label text-transform
-			'accent_color'         => '#0a4d8c',
+			'accent_color'         => '#03214c', // brand navy
 			'banner_bg_color'      => '#ffffff', // --cg-bg
 			'banner_border_color'  => '#e1e3e8', // --cg-border
-			'banner_title_color'   => '#1a1a1a', // --cg-title (title)
-			'banner_text_color'    => '#1a1a1a', // --cg-fg (body text, links separator, ghost-button text)
+			'banner_title_color'   => '#000000', // --cg-title (title)
+			'banner_text_color'    => '#000000', // --cg-fg (body text, links separator, ghost-button text)
 			// DEPRECATED 2026-08-11 (counsel review, A8) — no longer honored.
 			// "Reject all" now renders unconditionally at the first layer, at
 			// equal weight to "Accept all", because an operator must not be

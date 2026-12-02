@@ -3,11 +3,12 @@
  * Plugin Name: Consentinel Cookie Consent
  * Plugin URI:  https://consentinel.co
  * Description: CIPA-focused cookie consent that blocks non-essential trackers before consent, with a local banner, scanner, GPC, and optional Cloud sync.
- * Version:     0.2.82
+ * Version:     0.2.83
  * Author:      sliStudios Web Development
  * Author URI:  https://slistudios.com
  * License:     GPL-2.0-or-later
  * Text Domain: consentinel-cookie-consent
+ * Domain Path: /languages
  * Requires PHP: 7.4
  * Requires at least: 6.8
  */
@@ -79,7 +80,7 @@ if ( defined( 'CONSENTINEL_VERSION' ) ) {
 	return;
 }
 
-define( 'CONSENTINEL_VERSION', '0.2.82' );
+define( 'CONSENTINEL_VERSION', '0.2.83' );
 define( 'CONSENTINEL_FILE', __FILE__ );
 define( 'CONSENTINEL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CONSENTINEL_URL', plugin_dir_url( __FILE__ ) );
@@ -97,6 +98,10 @@ require_once CONSENTINEL_DIR . 'includes/class-asset-version.php';
 require_once CONSENTINEL_DIR . 'includes/class-consent-health.php';
 require_once CONSENTINEL_DIR . 'includes/class-export.php';
 require_once CONSENTINEL_DIR . 'includes/class-frontend.php';
+require_once CONSENTINEL_DIR . 'includes/class-admin-service.php';
+require_once CONSENTINEL_DIR . 'includes/class-admin-notices.php';
+require_once CONSENTINEL_DIR . 'includes/class-admin-view.php';
+require_once CONSENTINEL_DIR . 'includes/class-admin-rest.php';
 require_once CONSENTINEL_DIR . 'includes/class-admin.php';
 require_once CONSENTINEL_DIR . 'includes/class-blocks.php';
 require_once CONSENTINEL_DIR . 'includes/class-elementor.php';

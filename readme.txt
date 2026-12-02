@@ -1,168 +1,216 @@
-=== Consentinel Cookie Consent ===
+=== Consentinel – Cookie Consent Banner & Tracker Blocking for CIPA, CCPA & GDPR ===
 Contributors: slistudios
-Tags: cookies, consent, cipa, ccpa, gdpr
+Tags: cookie consent, cookie banner, ccpa, gdpr, cipa, cookie notice
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.82
+Stable tag: 0.2.83
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Cookie consent built US-first: Blocks trackers before they run, for CIPA defense, with a built-in tracker scanner. CCPA/CPRA and GDPR ready.
+Cookie consent that blocks analytics, ad pixels and session replay until visitors choose. Built US-first for CIPA and CCPA; opt-in for GDPR.
 
 == Description ==
 
-Consentinel is built US-first. California's Invasion of Privacy Act (CIPA) is driving a wave of lawsuits against American companies whose sites load pixels, session-replay, and analytics that transmit visitor data *before* the visitor consents. The strongest defense is prior consent, technically enforced before any data leaves the browser — which is exactly what Consentinel does. CCPA/CPRA and EU GDPR are supported secondarily.
+Consentinel holds every non-essential tracker until your visitor makes a choice. Analytics, advertising pixels and session-replay tools do not load until the visitor accepts, and stay blocked if they decline.
 
-* **CIPA-safe blocking mode.** "Block until consent — everyone" stops every non-essential tracker (analytics, ad pixels, session replay) from firing until the visitor consents — the enforced-before-transmission posture courts look for. Per-tracker Always / Block-until-consent / Never modes are enforced at runtime by intercepting each tracker's network domains.
-* **Tracker scanner with CIPA risk flags.** Crawls your active theme and plugins for known third-party tags (Google Analytics, Meta Pixel, Hotjar, Clarity, HubSpot, LinkedIn, TikTok, Pinterest, X, YouTube, Vimeo, Google Maps, Fonts, reCAPTCHA, Intercom, Segment, Mixpanel, Amplitude, Matomo, Cloudflare) and flags the session-replay tools and ad pixels that CIPA plaintiffs target.
-* **One posture for every visitor.** Block until consent (the CIPA-safe default) or CCPA opt-out — chosen by you, applied to everyone, and unaffected by page caching. GPC honored as a deemed CCPA/CPRA opt-out.
-* **Proof of consent.** A hashed, IP-truncated log is stored server-side so you can demonstrate prior consent — the primary evidence in a CIPA/CCPA defense (also satisfies GDPR Art. 7(1)).
-* **No external dependencies.** ~20KB JS + CSS, vanilla, no jQuery.
+Built for US-privacy law first, specifically to mitigate California Invasion of Privacy Act (CIPA) wire-tapping lawsuits, which are initiated over tracking codes that load and run before user consent, and for CCPA/CPRA. Its default, Opt-in for every visitor, is also the model GDPR uses. Everything runs on your own server: No account, no page-view limit, and no connection to us unless you choose to bridge to the more powerful Consentinel Cloud app.
 
-== External services ==
+= Why Businesses & Agencies Prefer Consentinel =
 
-**Consentinel works entirely on your own server by default. Out of the box it makes no outbound connection to us at all.** Everything below happens only if you choose to connect the site to Consentinel Cloud, our optional hosted companion service, from the plugin's Cloud tab — or, separately, if you place the `[consentinel_cookie_policy]` shortcode on a page (see "If you use the cookie-policy shortcode" below).
+* **It Acts Before Your Trackers Do.** The blocker loads at the very start of each page and holds tracker scripts and their network requests until the visitor consents. Scripts added the standard WordPress way are held back on the server, so the browser never fetches them.
+* **It Finds Trackers for You.** Scan + Verify checks your theme and plugins for more than 40 known services, discovers additional unknown trackers, then visits up to 25 of your pages to confirm which ones actually load.
+* **It Records Every Choice** in your own database, with a hashed and shortened IP address, ready to export as CSV.
+* **It Grows with You.** Connect to our more powerful Consentinel Cloud app to scan your entire site in a real browser, twice, and to create a custom block list for any service by its web address or domain.
 
-The plugin's own tracker scanner fetches pages **from your own site only** — it refuses any URL whose host does not match your Site Address — and the consent log is written to your own database. Neither leaves your server.
+= How Consentinel Works =
 
-= What Consentinel Cloud is =
+1. Install and Activate. By Default the banner starts in "Block Until Consent" mode, so nothing non-essential runs before a visitor chooses.
+2. Run Scan + Verify to see your trackers and the CIPA risk of each.
+3. Set each tracker to Always block, Block until consent, or Never block.
+4. Match the banner to your site: Colors, fonts, layout and position.
 
-Consentinel Cloud (https://consentinel.co) is a hosted service, run by sliStudios Web Development, that crawls your site in a real browser to measure which trackers fire before consent, and can centrally manage this plugin's blocking configuration across several sites. Using it requires a Consentinel Cloud account. It is entirely optional; the plugin is fully functional without it.
+= Features =
 
-* Terms of Service: https://app.consentinel.co/legal/terms-of-service
-* Privacy Policy: https://app.consentinel.co/legal/privacy-policy
-* Data Processing Addendum: https://app.consentinel.co/legal/dpa
+* **Banner:** Bar or box, top or bottom. Reject all and Accept all side by side with equal weight, plus Preferences. Text color adjusts automatically to stay readable on your background. An optional floating button lets visitors change their choice later.
+* **Blocking:** Block until consent for every visitor (the default) or a CCPA opt-out mode. One setting for everyone, so cached pages are right for every visitor.
+* **Embeds:** YouTube and Vimeo videos, Google Maps and Calendly show a placeholder with an "Allow cookies" button until the visitor agrees.
+* **Google Consent Mode v2:** Advertising, analytics and personalization signals start as denied and update when the visitor chooses.
+* **Consent log:** The time, the categories chosen, a hashed IP address and a hashed user agent. CSV export, a retention period you set (up to 24 months), and records kept on uninstall unless you choose otherwise.
+* **Privacy controls:** Global Privacy Control honored as an opt-out. A "Do Not Sell or Share" link, a withdraw-consent button and a reopen-preferences link, as shortcodes, blocks and Elementor widgets.
+* **Weekly scan** in the background, flagging the ad pixels and session-replay tools CIPA lawsuits most often name.
 
-= When you connect a site (you initiate this from the Cloud tab) =
+= Available: Consentinel Cloud =
 
-Your browser is redirected to `https://app.consentinel.co/connect`, sending your **site's domain name**, a one-time PKCE code challenge, and a return address on your own admin. To prove you control the domain, Consentinel Cloud then fetches a one-time challenge value from your site at `/wp-json/consentinel/v1/challenge`.
-
-Your site then contacts `https://app.consentinel.co` directly:
-
-* `POST /api/bridge/exchange` — sends the one-time authorization code, its PKCE verifier, and **this plugin's version number**. Receives a site-scoped access token and your configuration.
-* `POST /api/bridge/verify` — sends the access token to confirm the pairing.
-
-= While a site stays connected =
-
-Once a day, and when you click "Sync config now", your site sends its access token to:
-
-* `GET /api/bridge/config` — retrieves the blocking configuration you set in Consentinel Cloud.
-* `GET /api/bridge/scan-summary` — retrieves the summary of Cloud's most recent crawl, for display in the plugin.
-* `GET /api/bridge/site-status` — retrieves the connection status shown on the Cloud tab.
-
-**No visitor data, page content, or consent records are sent by any of these requests.** They carry the access token and nothing else.
-
-Consentinel Cloud can also notify your site that its configuration changed, by calling `POST /wp-json/consentinel/v1/config-poke` on your site. That notification carries no configuration itself — it only prompts your site to make the `GET /api/bridge/config` request above, so configuration always travels in the direction your site asked for it. Both this route and the `/challenge` route above are added by this plugin and answer only while a site is connected.
-
-= If you use the cookie-policy shortcode =
-
-`[consentinel_cookie_policy]` displays the cookie policy that Consentinel Cloud generated for your site, as ordinary page content on your own domain. It requires a Consentinel Cloud account on a plan that includes the cookie-policy generator (Pro and above) and a policy already generated there; it works whether or not the site is connected through the Cloud tab. Without a generated policy it shows nothing to visitors and a note to administrators. To fetch it, **your server** (never your visitors' browsers) requests `https://app.consentinel.co/policy/<your domain>/cookies.json`, sending only your **site's domain name**; the response is the policy text, which is a public document. The copy is stored on your server and refreshed in the background about once an hour, so visitors never wait on the request, and if Consentinel Cloud cannot be reached the last copy keeps displaying. Remove the shortcode and no request is made.
-
-= What your visitors' browsers load when a site is connected and published =
-
-Consentinel Cloud serves the consent banner and blocking engine as a single JavaScript file, and the plugin loads it into your pages from `https://api.consentinel.co`. That script runs in your visitors' browsers, and when a visitor makes a consent choice it records that choice to Consentinel Cloud, including a **truncated and hashed** form of their IP address and user agent (never the raw values), the choice made, and the time. This is how Consentinel Cloud provides a consent record you can rely on as proof of consent. While a site is connected, the plugin's own local banner and consent log are switched off, so a visitor sees one banner and their choice is recorded in one place.
-
-Disconnect at any time from the Cloud tab: The plugin stops contacting Consentinel Cloud, removes the remote script, and restores its own local banner and consent log.
-
-= One request during uninstall (connected sites only) =
-
-If you delete the plugin while a site is still connected **and** you have opted in to deleting the consent log, the plugin makes one final request to `GET /api/bridge/site-status` (carrying the access token and nothing else) to ask whether Consentinel Cloud has a legal hold recorded for the site. A legal hold means someone is legally obliged to preserve that consent evidence, so the plugin refuses to destroy it — and if Cloud cannot be reached, it also refuses, erring toward preservation. Disconnected sites, and uninstalls without the delete-data opt-in, make no request at all.
-
-= Links, not connections =
-
-**Consentinel shows your visitors no branding unless you switch it on.** The "Powered by Consentinel" link is OFF by default; turn it on under Settings → Banner → "Powered by Consentinel".
-
-With it on, the link on the banner and the shield icon in the preferences dialog point to https://consentinel.co and carry a campaign tag identifying which element was clicked and your site's domain. These are ordinary links — nothing is sent unless a visitor clicks one. With it off, no link is rendered at all; the preferences dialog keeps its shield icon, it simply stops being a link. The `consentinel_show_branding` filter still overrides the setting in either direction.
+Consentinel Cloud (https://app.consentinel.co) is a separate, optional service. A more robust and powerful application, it checks your site in a real browser before and after consent, manages several sites from one dashboard, and on paid plans generates an auto-updating cookie policy you can show with a shortcode along with other enforcement functions. The plugin works fully without it. "External services" below lists exactly what is sent if you connect.
 
 == Installation ==
 
-1. Upload the `consentinel-cookie-consent` folder to `/wp-content/plugins/`, or install the plugin through the **Plugins → Add New** screen.
-2. Activate **Consentinel** through the **Plugins** screen.
-3. Go to **Consentinel → Consent mode & Banner**. The default is **Block until consent — everyone**, which is the CIPA-safe posture; leave it unless you have a reason to change it.
-4. Confirm **Block trackers** is on. With it off, nothing is blocked and the per-tracker modes are ignored — the plugin says so prominently, but it is worth checking.
-5. Open **Tracker scan results** and run **Scan + Verify**. This finds known trackers in your active theme and plugins and confirms which of them actually load on your pages.
-6. Review each tracker's blocking mode. Test on a staging site first if you can: Blocking a functional embed such as a map, font, or reCAPTCHA changes how those parts of your site behave.
+1. In WordPress, go to **Plugins → Add New**, search for "Consentinel", then install and activate it. Or upload the `consentinel-cookie-consent` folder to `/wp-content/plugins/` and activate it. In your Plugins list it is named **Consentinel Cookie Consent**.
+2. Open **Consentinel → Settings**. The default **Compliance Mode**, "Block until consent — everyone", holds every non-essential tracker until the visitor chooses. Keep it unless you have a reason to change it.
+3. Make sure **Block Trackers** is on. With it off, nothing is blocked.
+4. Open **Consentinel → Scan** and run **Scan + Verify** to see which trackers your site loads.
+5. Review each tracker's blocking mode. If you can, test on a staging site first: Blocking a map, a font or reCAPTCHA changes how that part of the site works.
 
-Connecting to Consentinel Cloud is optional and is not part of installation. See **External services** above.
+Connecting/Bridging to Consentinel Cloud is optional and is not part of installation.
 
 == Frequently Asked Questions ==
 
-= Can Consentinel block scripts added by Cloudflare or my host? =
+= Is it Free? Do I need an Account? =
 
-Not the fetch, no. Consentinel gates what WordPress renders, and it runs
-before anything else on the page. A script injected after WordPress finishes —
-Cloudflare's /cdn-cgi/ features such as Web Analytics, Rocket Loader or Zaraz,
-or an equivalent from your host or firewall — is added to the response on its
-way to the visitor, so no plugin running on your server can see or gate it.
+**The plugin is free**, with no account and no page-view limit. The banner, the blocking, the scanner, the consent log, Global Privacy Control and Google Consent Mode all run on your own server. Consentinel Cloud, the optional hosted service, has a free plan and paid plans.
 
-Consentinel still blocks what such a script transmits once it runs, because it
-patches the browser's network APIs before any of it executes. But it cannot
-stop the browser fetching the file. If you need pre-consent silence there, turn
-the feature off at the CDN.
+= Will This Make my Site Compliant? =
 
+Consentinel finds the trackers on your site, including ones you may not know about, and blocks them until each visitor consents. You review what it finds and choose how each tracker is handled. It is a tool to help you work toward compliance, and the final decisions stay with you.
 
-= Does this work without a Consentinel Cloud account? =
+= Which Trackers Does it Find and Block? =
 
-Yes, completely. The banner, the blocking engine, the tracker scanner, the consent log, Global Privacy Control and Google Consent Mode all run on your own server with no account and no outbound connection to us.
+Consentinel finds trackers in your theme, your plugins and your pages, and blocks them until consent, including known trackers loaded through Google Tag Manager. Consentinel Cloud's scanner goes further: It loads your pages in a real browser, before and after consent, so it also finds trackers that only appear while a page is running.
 
-= Will this make my site compliant? =
+Some services can also send data straight from your server, such as Meta's Conversions API. That data never passes through the visitor's browser, so you control it in that service's own settings.
 
-No plugin can do that, and any that claims otherwise is overselling. Consentinel blocks what can be blocked from a WordPress site, records what your visitors chose, and is explicit about what it cannot reach. Compliance also depends on your own policies, your server-side tracking, and advice from your counsel. This plugin is compliance tooling, not legal advice.
+= Can Consentinel Block Scripts Added by Cloudflare or my Host? =
 
-= What can it not block? =
+**Yes.** Consentinel stops these scripts from sending visitor data until consent. Known services, such as Cloudflare Web Analytics, are blocked automatically. With Consentinel Cloud connected, you can add any other service it finds by its web address, and Consentinel holds it until consent. The script file itself still loads with the page; to turn it off completely, switch the feature off in your Cloudflare or hosting settings.
 
-Three things, stated plainly. Trackers injected by Google Tag Manager at runtime are invisible to the file and page scanner, though the blocking engine still intercepts their network requests. Server-side tracking — Meta Conversions API, server-side GTM, log-based analytics — never touches the browser, so no consent tool sees it. And anything injected by your CDN after WordPress has finished, such as Cloudflare's own scripts, is out of reach of any WordPress plugin.
+= Does it Support Google Consent Mode v2? =
 
-= Why does "Block until consent" do nothing for my web fonts? =
+**Yes.** Before any tag runs, Consentinel sets the Consent Mode v2 signals for advertising, analytics and personalization (including ad_user_data and ad_personalization) to denied, then updates them when the visitor chooses. The security signal stays granted, as Google expects.
 
-Web fonts and icon kits arrive as a stylesheet, which the browser fetches through a path JavaScript cannot intercept — no consent tool can stop that in the browser. Consentinel stops them on the server instead, but only for **Always block**: A stylesheet cannot be restored after consent, so blocking it "until consent" would leave your fonts broken permanently. The Tracker scan tab says so where you set the mode.
+= Does it Work with Page Caching? =
 
-= Does it slow my site down? =
+**Yes.** The banner, the blocking and the compliance mode are the same for every visitor, so a cached page is correct for everyone. Consent choices are saved by a separate request that caches do not store.
 
-The banner is about 20 KB of vanilla JavaScript and CSS with no jQuery and no external dependencies. The blocking engine runs before your trackers so it does not wait on anything. The tracker scan runs weekly in the background, never during a visitor's page load.
+= Does it Slow my Site Down? =
 
-= What happens to my consent records if I uninstall? =
+**No.** The banner script, its stylesheet and the blocker together are about 23 KB compressed, with no jQuery and no outside libraries. The blocker runs before your trackers, so it waits on nothing. The weekly tracker scan runs in the background, never during a visitor's page load.
 
-They are kept. The consent log survives uninstall unless you explicitly opt in to deleting it, under **Consent log → Data on uninstall**. Consent records are evidence, so the default is to preserve them.
+= How are Web Fonts Handled? =
 
-= Does it work on multisite? =
+Fonts from services such as Google Fonts or Adobe Fonts load with the page, before a visitor has chosen, and a page cannot load them later. So "Block until consent" lets them load, and "Always block" stops them but leaves your site in its fallback fonts. Scan + Verify shows which font services your site uses.
 
-Yes, per site. Each site in the network has its own settings, scan results and consent log.
+The best fix is to serve your fonts from your own website instead of a font service. Nothing then goes to a third party, so there is nothing to block. For example, in Elementor: Download your fonts from fonts.google.com and add them with Elementor's Custom Fonts feature (Elementor Pro). Many themes and font plugins can also load Google Fonts from your own site.
+
+= Does it work with Elementor? =
+
+**Yes.** It adds Elementor widgets for the preferences link, the withdraw-consent button and the "Do Not Sell or Share" link, and it stays out of the way inside the Elementor editor, so the banner does not cover the page you are editing.
+
+= What Happens to my Consent Records if I Uninstall? =
+
+They are kept. The consent log survives uninstall unless you choose to delete it, under **Log → Data on uninstall**. You may need those records later, so the default is to keep them.
+
+= Does it Work on Multisite? =
+
+Yes, site by site. Each site in the network has its own settings, scan results and consent log.
 
 == Screenshots ==
 
-1. The consent banner, with Accept all, Decline and Preferences, fully themeable to your palette.
-2. The preferences dialog, showing the trackers actually detected on your site grouped by category.
-3. Tracker scan results — what was found in your theme and plugins, which trackers actually load, and the CIPA risk of each.
+1. The consent banner, with Preferences, Reject all and Accept all, in your own colors.
+2. The preferences window, listing the trackers found on your site by category.
+3. Scan results: What was found in your theme and plugins, which trackers actually load, and the CIPA risk of each.
 4. Per-tracker blocking modes: Always block, Block until consent, or Never block.
-5. The consent log, with hashed IP, the choice made, and CSV export (which also includes a hashed user agent).
-6. Consent mode and banner settings, including the CIPA-safe default.
+5. The consent log, with the time, the choice made and a hashed IP address, and CSV export.
+6. Compliance mode and banner settings.
 
-== Integrating your trackers ==
+== For Agencies & Developers ==
 
-Replace this:
+= Hold Your Own Scripts Until Consent =
 
-`<script src="https://www.googletagmanager.com/gtag/js?id=G-XXX"></script>`
-
-with:
+To hold a script you add by hand and ensure compliance, change its type and name its category:
 
 `<script type="text/plain" data-consent="analytics" src="https://www.googletagmanager.com/gtag/js?id=G-XXX"></script>`
 
-When the visitor consents to analytics, Consentinel rewrites the tag into a real script.
+When the visitor consents to that category, Consentinel turns it into a working script. Use the category the script belongs to, such as `analytics` or `marketing`.
 
-== Shortcodes ==
+= Shortcodes =
 
-* `[consentinel_preferences]` — re-open the preferences modal.
-* `[consentinel_do_not_sell]` — CCPA Do-Not-Sell-or-Share link. Renders for every visitor: It was previously hidden for EEA/UK visitors, but a page cache serves one copy of a page to everyone, so hiding it stripped the control from Californian visitors too.
-* `[consentinel_withdraw label="Withdraw consent"]` — one-click withdrawal of all non-essential consent.
-* `[consentinel_cookie_policy]` — the cookie policy generated by Consentinel Cloud for this site's domain, rendered as page content in your theme's own styling (no script, no iframe). **Requires a Consentinel Cloud plan that includes the cookie-policy generator (Pro and above)** and a policy generated on the Policies tab there. Regenerating the policy in Cloud updates the page within about an hour. Nothing is shown to visitors until a policy exists; administrators see a note explaining why. For a staging copy or a multisite subsite whose Cloud site is a different domain, filter `consentinel_cloud_policy_domain`.
+* `[consentinel_preferences]` reopens the preferences window.
+* `[consentinel_do_not_sell]` shows a CCPA "Do Not Sell or Share" link. It shows for every visitor, because a page cache serves the same page to everyone.
+* `[consentinel_withdraw label="Withdraw consent"]` withdraws all non-essential consent in one click.
+* `[consentinel_cookie_policy]` shows the cookie policy Consentinel Cloud generated for this site, as ordinary page content (Pro plan and above; see "External services"). For a staging copy or a multisite subsite whose Cloud site is a different domain, use the `consentinel_cloud_policy_domain` filter.
 
-== Global Privacy Control (GPC) ==
+The first three are also available as blocks and as Elementor widgets.
 
-When the visitor's browser exposes `navigator.globalPrivacyControl === true`, Consentinel treats it as a deemed opt-out under CPRA §1798.135(b)(1): All non-essential categories are switched off in the browser before anything loads, the banner is suppressed, and the consent log records `method = "gpc"`. The visitor can still open preferences and change that. The log records **what the browser actually applied** — never a corrected version of it — with both GPC channels stored beside the choice: The `Sec-GPC` request header (`gpc`) and the browser's own signal as the page reported it (`gpc_signal`; blank when not reported). A non-essential category granted while either signal is present is recorded as `method = "gpc-override"`, so a visitor overriding their own signal is visible in the log instead of being silently rewritten into a decline.
+= Global Privacy Control (GPC) =
+
+When a visitor's browser reports `navigator.globalPrivacyControl === true`, Consentinel treats it as an opt-out under CPRA §1798.135(b)(1): Non-essential categories are switched off before anything loads, and the banner is not shown. The visitor can still open preferences and change that. The log records what the browser actually applied, with both GPC signals beside it: The `Sec-GPC` header (`gpc`) and the browser's own signal (`gpc_signal`, blank when not reported). The method is `gpc`, or `gpc-override` when the visitor turns a non-essential category on despite the signal, so an override shows in the log instead of being rewritten as a decline.
+
+== External services ==
+
+**By default, Consentinel makes no connection to the web application.** The scanner fetches pages from your own site only (it refuses any other host), and the consent log is written to your own database. Two optional features connect to Consentinel Cloud, and only if you use them: Connecting the site from the plugin's Cloud screen, and the `[consentinel_cookie_policy]` shortcode.
+
+Consentinel Cloud (https://app.consentinel.co) is a hosted service run by sliStudios Web Development. It crawls your site in a real browser to measure which trackers fire before consent, and can manage this plugin's blocking configuration across several sites. It needs a Consentinel Cloud account.
+
+* Terms of Service: https://consentinel.co/legal/terms-of-service
+* Privacy Policy: https://consentinel.co/legal/privacy-policy
+* Data Processing Addendum: https://consentinel.co/legal/dpa
+
+= When You Connect a Site to Consentinel Cloud =
+
+You start this from the plugin's Cloud screen. When initiated, your browser will open to `https://app.consentinel.co/connect`, sending your **site's domain name**, a one-time PKCE code challenge, and a return address on your own admin. To prove you control the domain, Consentinel Cloud then fetches a one-time challenge value from your site at `/wp-json/consentinel/v1/challenge`.
+
+Your site then contacts `https://app.consentinel.co` directly:
+
+* `POST /api/bridge/exchange` sends the one-time authorization code, its PKCE verifier and **this plugin's version number**, and receives a site-scoped access token and your configuration.
+* `POST /api/bridge/verify` sends the access token to confirm the pairing.
+
+= While a Site Stays Connected =
+
+Once a day, and when you click "Sync config now", your site sends its access token to:
+
+* `GET /api/bridge/config`, which returns the blocking configuration you set in Consentinel Cloud.
+* `GET /api/bridge/scan-summary`, which returns a summary of Cloud's most recent crawl, shown in the plugin.
+
+Opening the plugin's Cloud screen, or clicking "Check again" or "Sync config now" there, also sends the access token to `GET /api/bridge/site-status`, which returns the connection status that screen shows. The answer is kept for two minutes, so opening the screen again within that time sends nothing more. "Sync config now" reuses it too, unless Consentinel Cloud rejects the access token during the sync: Then the plugin asks for the status once more, so the screen shows the rejection. "Check again" always asks afresh. Apart from the uninstall check below, no other admin screen and no scheduled task makes this request.
+
+**None of these requests sends visitor data, page content or consent records.** They carry the access token and nothing else.
+
+Consentinel Cloud can also tell your site that its configuration changed, by calling `POST /wp-json/consentinel/v1/config-poke` on your site. That call carries no configuration: It only prompts your site to make the `GET /api/bridge/config` request above, so configuration always travels in the direction your site asked for it. This route and the `/challenge` route above are added by this plugin and answer only while a site is connected.
+
+= What Visitors' Browsers Load on a Connected Site =
+
+Once a site is connected and published, Consentinel Cloud serves the consent banner and blocking engine as one JavaScript file, which the plugin loads into your pages from `https://api.consentinel.co`. When a visitor makes a consent choice, that script records it to Consentinel Cloud: The choice, the time, and a **truncated and hashed** form of the visitor's IP address and user agent (never the raw values). While a site is connected, the plugin's own banner and consent log are switched off, so a visitor sees one banner and the choice is recorded in one place.
+
+Disconnect at any time from the Cloud screen. The plugin stops contacting Consentinel Cloud, removes the remote script, and restores its own banner and consent log.
+
+= One Request During Uninstall (connected sites only) =
+
+If you delete the plugin while a site is still connected **and** you have opted in to deleting the consent log, the plugin makes one last `GET /api/bridge/site-status` request (carrying the access token and nothing else) to ask whether Consentinel Cloud has a Legal Hold recorded for the site. A Legal Hold means the consent records must be preserved, so the plugin keeps them, and if Cloud cannot be reached it keeps them too. Disconnected sites, and uninstalls without the delete-data opt-in, make no request at all.
+
+= The cookie-policy shortcode =
+
+`[consentinel_cookie_policy]` shows the cookie policy Consentinel Cloud generated for your site, as ordinary page content on your own domain. It needs a Consentinel Cloud account on a plan that includes the cookie-policy generator (Pro and above) and a policy already generated there; it works whether or not the site is connected through the Cloud screen. To fetch it, **your server** (never your visitors' browsers) requests `https://app.consentinel.co/policy/<your domain>/cookies.json`, sending only your **site's domain name**. The response is the policy text, which is a public document. Your server keeps a copy and refreshes it in the background about once an hour, so visitors never wait on the request, and if Consentinel Cloud cannot be reached the last copy keeps displaying. Remove the shortcode and no request is made.
+
+= Branding Links =
+
+**Consentinel shows your visitors no branding unless you turn it on**, under Settings → Banner → "Powered by Consentinel". It is off by default. With it on, the Consentinel logo at the foot of the banner and of the preferences window, and the shield beside the preferences title, link to https://consentinel.co, with a campaign tag naming the element clicked and your site's domain. These are ordinary links: Nothing is sent unless a visitor clicks one. With it off, no link is shown, and the preferences window keeps its shield as a plain icon. The `consentinel_show_branding` filter overrides the setting in either direction.
+
+== Source Code ==
+
+The admin screen is a React app. Its readable source is in the plugin's `src/` folder (`src/index.js` is the entry point). Run `npm install` and `npm run build` in the plugin folder to rebuild `build/`. Translations are generated with `npm run make-pot`, which needs WP-CLI.
+
+== Credits ==
+
+* Several of the admin's line icons are copied or adapted from [Feather](https://feathericons.com) (MIT, Copyright (c) 2013-2023 Cole Bemis) and [Lucide](https://lucide.dev) (ISC, Copyright (c) 2026 Lucide Icons and Contributors). Their license texts ship in `src/ui/ICONS-LICENSES.txt`.
+* The admin's fonts are Instrument Serif, IBM Plex Mono and Inter Tight, under the SIL Open Font License 1.1. Their license texts ship beside them in `assets/fonts/`.
 
 == Changelog ==
+
+= 0.2.83 =
+* **Changed: The Consentinel admin is rebuilt.** There is a new Overview screen with one card each for your compliance mode, tracker blocking, the banner, the Consentinel Cloud connection, the last tracker scan and the consent records of the last 30 days. Settings, Scan, Log and Cloud are still here.
+* **Switches no longer save the moment you click them.** Your changes are kept until you click Save, and Consentinel warns you before you leave a screen with changes you have not saved.
+* **The banner preview now uses the real banner stylesheet**, shown in a sandboxed frame. It is an approximate preview: It updates as you edit, but it leaves out the "Powered by Consentinel" strip and the preferences dialog, and shows the message as plain text. The preview runs no scripts and records no consent.
+* **The Scan screen's tracker table uses the full width of the window.** Each tracker's vendor sits under its name, the pages it loaded on are listed three at a time with a "+N more" button, and "Found In" groups your plugins on one line.
+* **On a site connected to Consentinel Cloud, the Consent Records card now says the records are in Cloud** and opens your Cloud consent log, instead of showing "0". While Cloud runs the banner, consent decisions are recorded in Cloud, not in this site's own log. The Log screen says the same.
+* **While connected, the Cloud tab turns green** and the Overview's Consentinel Cloud button opens your Cloud dashboard.
+* **New: "Advantages of Consentinel Cloud"** on the Cloud screen, while the site is not connected, explains in plain words what a free Cloud account and the paid plans add.
+* **Tested up to WordPress 7.2.**
+* **Security: The Scanner no longer follows a page's redirect to another site.** It checked every page it fetches but not where a redirect led. A page that redirects off your site is now listed among the scan's errors instead.
+* **Security: Clear Consent Log now respects a Legal Hold.** While Consentinel Cloud reports a hold on your site, or cannot be reached to confirm there is none, the log is not cleared and the Log screen says why.
+* **The "Powered by Consentinel" logo follows your banner colors.** When branding is on, the logo is black or white, whichever reads better on your banner background, and the strip behind it is a shade of that background instead of a fixed light blue.
+* **The banner's cookie icon is redrawn.** It appears beside the banner title and on the floating button that reopens cookie preferences.
+* Your settings, your consent records and your cookie are all untouched by this: No option or stored data changed.
 
 = 0.2.82 =
 * **Fixed: Elementor's YouTube video widget no longer contacts YouTube before consent.** It loads YouTube's player script in a way the blocker did not catch; it now waits for consent like every other YouTube embed. Scripts that other plugins add the same way are now caught too.
@@ -289,3 +337,7 @@ When the visitor's browser exposes `navigator.globalPrivacyControl === true`, Co
 = 0.2.64 =
 * Fixed: Connecting a site to Consentinel Cloud now fetches Cloud's crawl results straight away. Before this, the Scan tab said "No crawl results have reached this site yet" for up to a day after connecting — even when Cloud already had a finished crawl — because the results were only fetched by the once-a-day background job. Connecting is exactly when you look, so an empty panel there read as "Cloud found nothing".
 
+== Upgrade Notice ==
+
+= 0.2.83 =
+The Consentinel admin is rebuilt, with a new Overview screen. Your settings, your consent records and your banner are unchanged.

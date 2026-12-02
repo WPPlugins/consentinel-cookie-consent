@@ -383,33 +383,67 @@ class Consent_Health {
 		];
 	}
 
-	public static function render_notice(): void {
+	/**
+	 * The notice as plain-text data, or null exactly when render_notice()
+	 * prints nothing (no capability, no problem, or dismissed for this version).
+	 * Strings are translated but NOT escaped; escaping happens once, at the echo.
+	 *
+	 * @return array{id:string,tone:string,title:string,body:string,actions:array}|null
+	 */
+	public static function notice( ?string $base_url = null ): ?array {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
+			return null;
 		}
 
 		$problem = self::problem();
 		if ( ! $problem ) {
-			return;
+			return null;
 		}
 
 		if ( get_option( self::DISMISSED_OPTION ) === CONSENTINEL_VERSION ) {
-			return;
+			return null;
 		}
 
 		$copy    = self::describe( $problem );
-		$dismiss = wp_nonce_url(
-			add_query_arg( 'consentinel_dismiss_consent_health', '1' ),
-			'consentinel_dismiss_consent_health'
+		// A plain URL, not wp_nonce_url(): That returns it HTML-escaped
+		// (&amp;), which the admin app would use literally as the link, so
+		// the dismissal and its nonce arrived as `amp;…` and nothing was
+		// dismissed. Every printed copy is escaped where it is printed.
+		$dismiss = add_query_arg(
+			'_wpnonce',
+			wp_create_nonce( 'consentinel_dismiss_consent_health' ),
+			null === $base_url ? add_query_arg( 'consentinel_dismiss_consent_health', '1' ) : add_query_arg( 'consentinel_dismiss_consent_health', '1', $base_url )
 		);
+
+		return [
+			'id'      => 'consent_health',
+			'tone'    => 'error' === $copy['severity'] ? 'error' : 'warning',
+			'title'   => $copy['title'],
+			'body'    => $copy['body'],
+			'actions' => [
+				[
+					'label'  => __( 'Dismiss until the next update', 'consentinel-cookie-consent' ),
+					'url'    => $dismiss,
+					'method' => 'get',
+					'fields' => [],
+				],
+			],
+		];
+	}
+
+	public static function render_notice(): void {
+		$notice = self::notice();
+		if ( null === $notice ) {
+			return;
+		}
 
 		printf(
 			'<div class="notice notice-%1$s"><p><strong>%2$s</strong> %3$s</p><p><a href="%4$s">%5$s</a></p></div>',
-			esc_attr( 'error' === $copy['severity'] ? 'error' : 'warning' ),
-			esc_html( $copy['title'] ),
-			esc_html( $copy['body'] ),
-			esc_url( $dismiss ),
-			esc_html__( 'Dismiss until the next update', 'consentinel-cookie-consent' )
+			esc_attr( $notice['tone'] ),
+			esc_html( $notice['title'] ),
+			esc_html( $notice['body'] ),
+			esc_url( $notice['actions'][0]['url'] ),
+			esc_html( $notice['actions'][0]['label'] )
 		);
 	}
 

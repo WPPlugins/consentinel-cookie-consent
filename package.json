@@ -1,0 +1,36 @@
+{
+  "name": "consentinel-cookie-consent",
+  "private": true,
+  "description": "Admin app for Consentinel Cookie Consent. The make-pot script needs WP-CLI (wp) installed.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "wp-scripts build src/index.js",
+    "start": "wp-scripts start src/index.js",
+    "lint:js": "wp-scripts lint-js src",
+    "lint:css": "wp-scripts lint-style \"src/**/*.css\"",
+    "test:js": "wp-scripts test-unit-js",
+    "make-pot": "wp i18n make-pot . languages/consentinel-cookie-consent.pot --exclude=node_modules,src --domain=consentinel-cookie-consent"
+  },
+  "cssnano": {
+    "preset": [
+      "default",
+      {
+        "discardComments": {
+          "removeAll": false
+        }
+      }
+    ]
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^37.1.0",
+    "jsdom": "^26.1.0",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@wordpress/api-fetch": "^8.1.0",
+    "@wordpress/element": "^10.1.0",
+    "@wordpress/i18n": "^7.1.0",
+    "@wordpress/url": "^5.1.0"
+  }
+}

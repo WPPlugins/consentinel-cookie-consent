@@ -68,6 +68,12 @@ class Scanner {
 	const LIVE_CHECK_HOME_TIMEOUT   = 8;
 
 	/**
+	 * Most redirects one live-check fetch follows (the same 3 WordPress was
+	 * given before fetch_own_page() took over), each checked first.
+	 */
+	const LIVE_CHECK_MAX_REDIRECTS = 3;
+
+	/**
 	 * Cron hook that runs run_live_check() out of band.
 	 *
 	 * Exists so a live check can be REQUESTED from a request that must not
@@ -143,7 +149,7 @@ class Scanner {
 	/**
 	 * Should the live check run at all right now? Gates the CHAINED call
 	 * inside run() below — the single place it fires from both the weekly
-	 * `consentinel_scan` cron and the admin "Scan + verify" action, which
+	 * `consentinel_scan` cron and the admin "Scan + Verify" action, which
 	 * both call Scanner::run() — rather than gating every caller of run()
 	 * individually.
 	 *
@@ -160,8 +166,9 @@ class Scanner {
 	 * report's live-check result was ever displayed." Both claims were
 	 * false. Two OTHER consumers read this report UNCONDITIONALLY — neither
 	 * checks Bridge::frontend_locked() — and are unaffected by that Status-
-	 * column removal: the Scan tab's own "Last live check: … ago" summary
-	 * paragraph (class-admin.php, inside render_tab_scan()) and
+	 * column removal: The Scan tab's own "Last Live Check: … ago" summary
+	 * paragraph (then class-admin.php's render_tab_scan(), now the Scan
+	 * screen's summary from Admin_View::scan()) and
 	 * Export::scan()'s `live_check_at_utc`/`pages_checked`/`pages_skipped`/
 	 * `pages_errored` fields (the compliance-evidence export). Gating this
 	 * method means BOTH of those go stale-by-design on a bridged site —
@@ -177,12 +184,13 @@ class Scanner {
 	 * earlier version of this note missed entirely). The data is still
 	 * frozen — a reader can now tell that it is.
 	 *
-	 * class_exists() guards the cross-class read the way the existing
-	 * bridged branches do elsewhere (class-admin.php) — Scanner must not
-	 * hard-depend on Bridge being loaded. Bridge missing, or unbridged, or
-	 * bridged-but-unpublished all resolve to true: only a bridged AND
-	 * published site — the one state where Cloud's crawl, not this local
-	 * report, is the tracker-status source of truth — resolves to false.
+	 * class_exists() guards the cross-class read the way the other bridged
+	 * branches do (Admin_Service::locked(), Admin_View::locked(),
+	 * Export::scan()) — Scanner must not hard-depend on Bridge being loaded.
+	 * Bridge missing, or unbridged, or bridged-but-unpublished all resolve
+	 * to true: Only a bridged AND published site — the one state where
+	 * Cloud's crawl, not this local report, is the tracker-status source of
+	 * truth — resolves to false.
 	 *
 	 * It is resumed the moment the site reverts: see the immediate re-run
 	 * in Bridge::unbridge() and Bridge::maybe_auto_revert().
@@ -233,11 +241,12 @@ class Scanner {
 					continue;
 				}
 				// This call site is reached from run()'s two callers — the
-				// admin "Scan" action (class-admin.php, `$action === 'scan'`),
-				// which is followed immediately by wp_safe_redirect()+exit,
+				// Scan screen's scan button, through POST
+				// consentinel/v1/admin/scan with mode 'full'
+				// (Admin_Rest::run_scan()), which answers with a JSON body,
 				// and the weekly `consentinel_scan` cron action
-				// (class-plugin.php), which has no redirect to break. The
-				// admin's separate `live-check` action calls
+				// (class-plugin.php), whose output nobody reads. The
+				// screen's "Re-verify only" (mode 'live') calls
 				// run_live_check() instead, a different method that does not
 				// contain this read at all. is_readable() above already
 				// catches the common failure (permissions, a file removed
@@ -245,14 +254,14 @@ class Scanner {
 				// than a suppression operator, so the narrow gap left here is
 				// a TOCTOU race: the file becomes unreadable in the moments
 				// between that check and this read (deleted, permissions
-				// changed, a flaky stream wrapper). On the admin path, with
+				// changed, a flaky stream wrapper). On the REST path, with
 				// display_errors on, an unsuppressed E_WARNING from THIS call
-				// outputs before the redirect's headers and breaks it,
-				// landing the admin on a bare admin-post.php instead of the
-				// Scan tab — worse than a suppressed read, on a path the
-				// explicit check above has already narrowed to a genuine
-				// race. `@` is scoped to this one call, not the whole read
-				// path.
+				// is printed into the response ahead of the JSON body, so the
+				// app cannot parse it and reports a failed scan although the
+				// scan ran and stored its report — worse than a suppressed
+				// read, on a path the explicit check above has already
+				// narrowed to a genuine race. `@` is scoped to this one call,
+				// not the whole read path.
 				$contents = @file_get_contents( $file->getPathname() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- narrow TOCTOU guard after the explicit is_readable() check just above; see the comment.
 				if ( false === $contents ) {
 					continue;
@@ -400,11 +409,10 @@ class Scanner {
 			}
 
 			$fetch = add_query_arg( 'consentinel_passthrough', $secret, $url );
-			$res   = wp_remote_get(
+			$res   = self::fetch_own_page(
 				$fetch,
 				[
 					'timeout'     => $timeout,
-					'redirection' => 3,
 					// TLS verification stays ON in production. It was
 					// unconditionally false ("local/dev sites with self-signed
 					// certs"), which meant a MITM between this server and its
@@ -726,11 +734,73 @@ class Scanner {
 	}
 
 	/**
+	 * Fetch one of this site's own pages, following redirects only while they
+	 * stay on this site.
+	 *
+	 * Every live-check target passes is_same_host() before it is fetched. The
+	 * fetch used to follow up to three redirects by itself, and nothing
+	 * checked where they led: A page on this site that redirected elsewhere
+	 * made the server request that address, including one only the server
+	 * can reach, such as a private network address or a cloud provider's
+	 * metadata service. So WordPress's own redirect following is turned off
+	 * here, and each Location is resolved and put through the same
+	 * is_same_host() guard before it is requested. What is checked is exactly
+	 * what is fetched next.
+	 *
+	 * @param string      $url       A URL that already passed is_same_host().
+	 * @param array       $args      wp_remote_get() arguments; `redirection` is
+	 *                               always replaced with 0.
+	 * @param string|null $home_host Defaults to the home_url() host.
+	 * @return array|\WP_Error The final response, or a WP_Error when a redirect
+	 *                         leaves the site or the chain is too long.
+	 */
+	public static function fetch_own_page( string $url, array $args, ?string $home_host = null ) {
+		$args['redirection'] = 0;
+		for ( $hops = 0; ; ++$hops ) {
+			$res = wp_remote_get( $url, $args );
+			if ( is_wp_error( $res ) ) {
+				return $res;
+			}
+			$code = (int) wp_remote_retrieve_response_code( $res );
+			if ( $code < 300 || $code >= 400 ) {
+				return $res;
+			}
+			$location = wp_remote_retrieve_header( $res, 'location' );
+			if ( is_array( $location ) ) {
+				$location = (string) reset( $location );
+			}
+			if ( ! is_string( $location ) || '' === $location ) {
+				return $res; // A redirect with nowhere to go: hand it back as is.
+			}
+			$next = \WP_Http::make_absolute_url( $location, $url );
+			if ( ! is_string( $next ) || ! self::is_same_host( $next, $home_host ) ) {
+				$host = is_string( $next ) ? wp_parse_url( $next, PHP_URL_HOST ) : null;
+				return new \WP_Error(
+					'consentinel_offsite_redirect',
+					sprintf(
+						/* translators: %s: the host name the page redirected to. */
+						__( 'Redirected to another site (%s), so it was not checked.', 'consentinel-cookie-consent' ),
+						is_string( $host ) && '' !== $host ? $host : __( 'an unreadable address', 'consentinel-cookie-consent' )
+					)
+				);
+			}
+			if ( $hops >= self::LIVE_CHECK_MAX_REDIRECTS ) {
+				return new \WP_Error(
+					'consentinel_too_many_redirects',
+					__( 'Too many redirects, so it was not checked.', 'consentinel-cookie-consent' )
+				);
+			}
+			$url = $next;
+		}
+	}
+
+	/**
 	 * Whether $url's host matches $home_host (defaults to the current
 	 * home_url() host). The single implementation of the same-site guard —
-	 * previously duplicated between Admin::sanitize_scan_urls() and this
-	 * class's own scan_target_urls(), which could silently drift apart.
-	 * Public so Admin can call it too instead of keeping its own copy.
+	 * previously duplicated between the admin's sanitize_scan_urls() (now
+	 * Admin_Service::sanitize_scan_urls()) and this class's own
+	 * scan_target_urls(), which could silently drift apart. Public so
+	 * Admin_Service can call it too instead of keeping its own copy.
 	 */
 	public static function is_same_host( string $url, ?string $home_host = null ): bool {
 		if ( $home_host === null ) {
@@ -744,13 +814,17 @@ class Scanner {
 	 * Published post/page/custom-post-type permalinks known to WordPress
 	 * core — used to fill scan_target_urls() beyond the home page and
 	 * whatever the operator explicitly typed in. Mirrors the query behind
-	 * Admin::discover_pages() (which feeds the admin page-picker checklist)
-	 * but is a separate implementation on purpose: Admin is only loaded
-	 * on admin screens (Plugin::boot() only instantiates it when
-	 * is_admin()), while this runs from run_live_check(), which also fires
-	 * from WP-Cron with no admin context at all. Extends `post_type` beyond
-	 * page/post to every public custom post type (a WooCommerce product
-	 * page, for instance) so a tracker that only lives there is reachable.
+	 * Admin_Service::discover_pages() (which feeds the Scan screen's page
+	 * picker) but is a separate implementation on purpose: That one lists
+	 * pages and posts for a person to choose from, capped for the screen,
+	 * while this one builds the live check's own target list and runs from
+	 * run_live_check(), which also fires from WP-Cron with no admin context
+	 * at all. (The separation first rested on Admin being instantiated only
+	 * when is_admin(); Admin_Service is loaded everywhere, so that reason no
+	 * longer applies, but the two lists still serve different jobs.)
+	 * Extends `post_type` beyond page/post to every public custom post type
+	 * (a WooCommerce product page, for instance) so a tracker that only
+	 * lives there is reachable.
 	 *
 	 * `TEMPLATE_POST_TYPES` (see that constant) is excluded from the
 	 * public-post-types result: each entry is registered `public => true`
@@ -804,7 +878,7 @@ class Scanner {
 			if ( empty( $types ) ) {
 				continue; // e.g. no other public post types beyond page/post
 			}
-			// No `suppress_filters` — see discover_pages() in class-admin.php:
+			// No `suppress_filters` — see discover_pages() in class-admin-service.php:
 			// get_posts() already defaults it to true, so dropping the explicit
 			// `true` clears the VIPMinimum error without changing coverage.
 			$posts = get_posts(

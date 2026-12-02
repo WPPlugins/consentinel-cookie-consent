@@ -1,0 +1,1745 @@
+/* ==========================================================================
+   Consentinel admin app layout. Components live in ../ui/ui.css; this file
+   holds the shell (canvas, top bar, page, footer), the layout helpers, and
+   the Consentinel-only additions: the bundled display and eyebrow fonts, the
+   eyebrow label and the consent-category chips.
+   ========================================================================== */
+
+/* --- Bundled fonts ------------------------------------------------------ */
+
+/*
+ * The url() is relative to the BUILT stylesheet (build/index.css), so it
+ * names the font files the plugin already ships in assets/fonts/. The
+ * webpackIgnore comment stops css-loader from resolving, copying or inlining
+ * them: Nothing is duplicated into build/ and nothing loads from outside the
+ * plugin. dev/tests/test-admin-shell.php checks the built CSS for both.
+ *
+ * Two details keep the comment alive through a production build, where
+ * cssnano runs BEFORE css-loader sees the file: It is an important comment
+ * (slash-star-bang), and it sits on its own line before the declaration
+ * (cssnano strips any comment inside a value, important or not). The
+ * "cssnano" key in package.json is what stops wp-scripts forcing
+ * removeAll, which would strip even important comments. Remove either and
+ * the build fails loudly with "Can't resolve '../assets/fonts/…'".
+ */
+@font-face {
+	font-family: "Consentinel Instrument Serif";
+
+	/*! webpackIgnore: true */
+	src: url(../assets/fonts/InstrumentSerif-Regular.ttf) format("truetype");
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Consentinel IBM Plex Mono";
+
+	/*! webpackIgnore: true */
+	src: url(../assets/fonts/IBMPlexMono-Regular.ttf) format("truetype");
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
+.cn-root {
+
+	/* Georgia as written: Font family names match case-insensitively. */
+	/* stylelint-disable-next-line value-keyword-case */
+	--cn-font-display: "Consentinel Instrument Serif", Georgia, serif;
+	--cn-font-eyebrow: "Consentinel IBM Plex Mono", var(--cn-mono);
+
+	/* Gold is decorative only. Gold TEXT uses the ink, never #b5a074. */
+	--cn-gold: #b5a074;
+	--cn-gold-ink: #78663f;
+}
+
+/* --- Take over the wp-admin canvas on this screen only ------------------ */
+
+.consentinel-screen #wpcontent {
+	padding-left: 0;
+}
+
+.consentinel-screen #wpbody-content {
+	padding-bottom: 0;
+}
+
+.consentinel-screen #wpwrap,
+.consentinel-screen #wpbody {
+	background: #f6f7f9;
+}
+
+.consentinel-screen #wpfooter {
+	display: none;
+}
+
+/* --- When the app does not run ------------------------------------------ */
+
+/*
+ * Admin::render() prints .cn-fallback inside the app root, and the app
+ * replaces it when it starts. It is hidden at first so a working app never
+ * flashes it, shown after 3s when the app never started (a blocked or missing
+ * file, another plugin's script error), and shown at once when the browser
+ * reports scripting is off. If this stylesheet itself fails to load, nothing
+ * hides it, which is also right. AppErrorBoundary's .cn-crashed is never
+ * delayed: By the time it renders the app has already failed.
+ */
+.cn-fallback {
+	visibility: hidden;
+	animation: cn-fallback-reveal 0s 3s forwards;
+}
+
+@keyframes cn-fallback-reveal {
+
+	to {
+		visibility: visible;
+	}
+}
+
+@media (scripting: none) {
+
+	.cn-fallback {
+		visibility: visible;
+		animation: none;
+	}
+}
+
+.cn-fallback,
+.cn-crashed {
+	max-width: 760px;
+	padding: 24px 32px;
+}
+
+/* Other plugins' notices keep their place, inside our gutter. */
+.consentinel-screen #wpbody-content > .notice,
+.consentinel-screen #wpbody-content > .error,
+.consentinel-screen #wpbody-content > .updated {
+	margin: 16px 32px 0;
+}
+
+.cn-root {
+	min-height: calc(100vh - 32px);
+	background: var(--cn-bg);
+}
+
+.cn-app {
+	display: flex;
+	flex-direction: column;
+	min-height: calc(100vh - 32px);
+}
+
+/* --- Top bar ------------------------------------------------------------ */
+
+.cn-topbar {
+	background: var(--cn-surface);
+	border-bottom: 1px solid var(--cn-border);
+}
+
+.cn-topbar__inner {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	height: 60px;
+	padding: 0 32px;
+}
+
+.cn-root .cn-brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--cn-text);
+}
+
+.cn-root .cn-brand:hover {
+	color: var(--cn-text);
+}
+
+/* The full logo (shield + wordmark), 462 x 77.5 in its own units. */
+.cn-root .cn-brand__logo {
+	display: block;
+	width: 150px;
+	height: auto;
+}
+
+.cn-crumbs {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	color: var(--cn-muted);
+	font-size: 14px;
+}
+
+.cn-root .cn-crumbs a {
+	color: var(--cn-muted);
+}
+
+.cn-root .cn-crumbs a:hover {
+	color: var(--cn-text);
+}
+
+.cn-crumbs__sep {
+	color: var(--cn-border-strong);
+}
+
+.cn-crumbs [aria-current="page"] {
+	color: var(--cn-text);
+	font-weight: 500;
+}
+
+.cn-crumbs__current {
+	max-width: 36ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cn-brand__version {
+	align-self: flex-end;
+	margin-bottom: 1px;
+	color: var(--cn-muted);
+	font-family: var(--cn-font-eyebrow);
+	font-size: 11.5px;
+}
+
+.cn-topbar__end {
+	display: flex;
+	align-items: center;
+	margin-left: auto;
+}
+
+.cn-sections {
+	display: flex;
+	gap: 2px;
+}
+
+.cn-topbar__divider {
+	width: 1px;
+	height: 20px;
+	margin: 0 12px;
+	background: var(--cn-border);
+}
+
+.cn-root .cn-sections .cn-btn.is-active {
+	color: var(--cn-text);
+	background: var(--cn-surface-2);
+}
+
+/* The Cloud tab while the site is connected: Green, with a dot, like an "On"
+   badge (success text 7.29:1 on the soft green). */
+.cn-root .cn-sections .cn-btn.is-connected,
+.cn-root .cn-sections .cn-btn.is-connected:hover:not(:disabled) {
+	color: var(--cn-success-text);
+	background: var(--cn-success-soft);
+}
+
+.cn-root .cn-sections .cn-btn.is-connected.is-active {
+	box-shadow: inset 0 0 0 1px #a7f3d0;
+}
+
+.cn-root .cn-nav-dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--cn-success);
+}
+
+.cn-root .cn-vendor {
+	display: flex;
+	padding: 6px;
+	margin-right: -6px;
+	border-radius: var(--cn-radius-sm);
+	opacity: 0.85;
+	transition: opacity 0.15s ease;
+}
+
+.cn-root .cn-vendor:hover,
+.cn-root .cn-vendor:focus-visible {
+	opacity: 1;
+}
+
+.cn-vendor img {
+	display: block;
+	width: 100px;
+	height: auto;
+}
+
+/* --- Page --------------------------------------------------------------- */
+
+.cn-main {
+	flex: 1;
+	width: 100%;
+	max-width: 1240px;
+	margin: 0 auto;
+	padding: 28px 32px 48px;
+}
+
+/*
+ * Screens in WIDE_VIEWS (App.js) use the full width. On Scan that is wide >
+ * narrow > wide: The top bar (full width on every screen) and the results
+ * table span the window, while the head, the scan buttons and summary, and
+ * the page selection keep the 1176px column the other screens use (1240px
+ * less the page's 32px padding each side).
+ */
+.cn-app--wide .cn-main {
+	max-width: none;
+}
+
+.cn-app--wide .cn-main > :not(.cn-scan),
+.cn-app--wide .cn-scan > :not(.cn-scan-results) {
+	width: 100%;
+	max-width: 1176px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.cn-banner {
+	margin-bottom: 20px;
+}
+
+.cn-page-head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 22px;
+}
+
+/* Every screen's title: The display serif at 2em (28px). */
+.cn-root .cn-page-title {
+	margin: 6px 0 0;
+	padding: 0;
+	font-family: var(--cn-font-display);
+	font-size: 2em;
+	font-weight: 400;
+	line-height: 1.15;
+	letter-spacing: 0;
+	color: var(--cn-text);
+}
+
+.cn-page-sub {
+	margin-top: 4px;
+	color: var(--cn-muted);
+}
+
+.cn-page-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.cn-footer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 20px 32px 28px;
+
+	/* text-2: 9.66:1 on the #f6f7f9 canvas. */
+	color: var(--cn-text-2);
+	font-size: 12.5px;
+	text-align: center;
+}
+
+.cn-footer__note {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.cn-root .cn-footer__credit a {
+	color: var(--cn-text-2);
+	font-weight: 550;
+	text-decoration: none;
+}
+
+.cn-root .cn-footer__credit a:hover {
+	color: var(--cn-text);
+	text-decoration: underline;
+}
+
+.cn-heart {
+	color: #ee3c24;
+}
+
+.cn-loading {
+	display: flex;
+	justify-content: center;
+	padding: 80px 0;
+	color: var(--cn-muted);
+}
+
+
+/* --- Layout helpers ----------------------------------------------------- */
+
+.cn-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.cn-stack-lg {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.cn-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px 20px;
+}
+
+.cn-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.cn-muted {
+	color: var(--cn-muted);
+	font-size: 13px;
+}
+
+.cn-mt-4 {
+	margin-top: 4px;
+}
+
+.cn-root .cn-mt-12 {
+	margin-top: 12px;
+}
+
+.cn-mb-8 {
+	margin-bottom: 8px;
+}
+
+.cn-hint-warn {
+	margin-top: 10px;
+	color: var(--cn-warning-text);
+	font-size: 12.5px;
+}
+
+.cn-disclosure {
+	margin-top: 4px;
+}
+
+.cn-disclosure > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+	border-bottom: 1px dashed var(--cn-accent-border);
+	color: var(--cn-accent);
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	list-style: none;
+}
+
+.cn-disclosure > summary::-webkit-details-marker {
+	display: none;
+}
+
+.cn-disclosure > summary::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentcolor;
+	border-bottom: 1.5px solid currentcolor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+
+.cn-disclosure[open] > summary::before {
+	transform: rotate(45deg);
+}
+
+.cn-disclosure--quiet {
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--cn-border);
+}
+
+
+.cn-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13.5px;
+}
+
+.cn-root .cn-table th {
+	padding: 10px 22px;
+	background: var(--cn-surface-2);
+	border-top: 1px solid var(--cn-border);
+	border-bottom: 1px solid var(--cn-border);
+	color: var(--cn-muted);
+	font-size: 12px;
+	font-weight: 550;
+	text-align: left;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.cn-root .cn-table td {
+	padding: 12px 22px;
+	border-bottom: 1px solid var(--cn-border);
+	vertical-align: middle;
+}
+
+.cn-table tr:last-child td {
+	border-bottom: 0;
+}
+
+
+/* --- Consentinel additions ---------------------------------------------- */
+
+/* Small uppercase label with a short gold rule before it. */
+.cn-root .cn-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	color: var(--cn-gold-ink);
+	font-family: var(--cn-font-eyebrow);
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 1.4;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.cn-root .cn-eyebrow::before {
+	content: "";
+	flex: none;
+	width: 24px;
+	height: 1px;
+	background: var(--cn-gold);
+}
+
+/* --- Overview ------------------------------------------------------------ */
+
+.cn-root .cn-overview-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-root .cn-overview-item {
+	display: flex;
+	margin: 0;
+}
+
+.cn-root .cn-overview-item > .cn-card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.cn-root .cn-overview-card .cn-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+/* The card's icon and heading, on one line. */
+.cn-root .cn-overview-card__head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cn-root .cn-overview-card__icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 5px;
+	border-radius: 6px;
+	background-color: #f1f4f8;
+	color: var(--cn-accent);
+}
+
+/* The card buttons are dark until hovered; hover keeps the secondary
+   button's light fill (the kit's :hover rule outranks this one). */
+.cn-root .cn-overview-card .cn-overview-card__link {
+	background: #03214c;
+	border-color: #03214c;
+	color: #fff;
+}
+
+.cn-root .cn-overview-card__value {
+	margin: 0;
+}
+
+.cn-root .cn-overview-card__value .cn-badge {
+	height: auto;
+	min-height: 22px;
+	padding: 4px 10px;
+	line-height: 1.35;
+	white-space: normal;
+	border-radius: 12px;
+}
+
+.cn-root .cn-overview-card__detail {
+	flex: 1;
+	margin: 0;
+	color: var(--cn-muted);
+}
+
+/*
+ * Consent-category chips. The color triples are the cross-surface contract
+ * shared with the Cloud dashboard and the design system. They were copied
+ * from the PHP admin's .cg-select--cat rules, removed with that admin, so
+ * this is now the plugin's copy of the contract: Keep it identical to theirs.
+ */
+.cn-root .cn-category {
+	display: inline-flex;
+	align-items: center;
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 550;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.cn-root .cn-category--necessary {
+	background-color: #eef0f2;
+	color: #3c434a;
+	border-color: #c9ced3;
+}
+
+.cn-root .cn-category--functional {
+	background-color: #e3edfb;
+	color: #0a4d8c;
+	border-color: #a8c7ec;
+}
+
+.cn-root .cn-category--analytics {
+	background-color: #efe6f7;
+	color: #6b2a8a;
+	border-color: #cdb3e0;
+}
+
+.cn-root .cn-category--marketing {
+	background-color: #fce4ef;
+	color: #9a1a5a;
+	border-color: #eeb3cf;
+}
+
+.cn-root .cn-category--social {
+	background-color: #e0f3f5;
+	color: #12676e;
+	border-color: #a7d8dc;
+}
+
+/*
+ * Keyboard focus on plain links and unstyled buttons (the brand, the vendor
+ * mark, the footer credit, Segmented items, any text link or bare button a
+ * screen renders). The kit resets `.cn-root a:focus, .cn-root button:focus
+ * { outline: none }` at specificity 0,2,1, which beats its own
+ * `.cn-root :focus-visible` outline (0,2,0), so without this rule those
+ * showed no focus at all. These selectors are 0,3,1 and 0,6,1, so they win on
+ * specificity whatever order the two stylesheets are bundled in.
+ *
+ * Excluded, so nothing shows two indicators: Every component that draws its
+ * own focus (.cn-btn, .cn-switch and .cn-tab carry the kit's gold-ink ring;
+ * the toast close has the rule below).
+ */
+.cn-root a:not(.cn-btn):focus-visible,
+.cn-root button:not(.cn-btn):not(.cn-switch):not(.cn-tab):not(.cn-toast__close):focus-visible {
+	outline: 2px solid var(--cn-accent);
+	outline-offset: 2px;
+}
+
+/* The toast is dark (#111827), where navy measures 1.12:1, so its close
+   button outlines in the toast's own text color instead (16.98:1). */
+.cn-root .cn-toast__close:focus-visible {
+	outline: 2px solid #f9fafb;
+	outline-offset: 2px;
+}
+
+/* FormPost: A real form that sits inline like a button. */
+.cn-root .cn-form-post {
+	display: inline-flex;
+	margin: 0;
+	padding: 0;
+}
+
+.cn-root .cn-footer__version {
+	font-family: var(--cn-font-eyebrow);
+}
+
+/* --- Settings ------------------------------------------------------------ */
+
+/* The form, and the live preview beside it (stacked under it when narrow). */
+.cn-root .cn-settings__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 460px;
+	gap: 24px;
+	align-items: start;
+}
+
+.cn-root .cn-settings__preview {
+	position: sticky;
+	top: calc(var(--wp-admin--admin-bar--height, 32px) + 20px);
+}
+
+/* One setting: A switch row, then its "About this setting" disclosure. */
+.cn-root .cn-setting + .cn-setting {
+	border-top: 1px solid var(--cn-border);
+}
+
+.cn-root .cn-setting__row {
+	align-items: flex-start;
+}
+
+.cn-root .cn-setting__row .cn-switch {
+	margin-top: 1px;
+}
+
+.cn-root .cn-setting__row.is-disabled .cn-switch {
+	opacity: 0.55;
+}
+
+.cn-root .cn-setting__help {
+	margin-top: 6px;
+	color: var(--cn-muted);
+	font-size: 13px;
+}
+
+.cn-root .cn-setting__help--flush {
+	margin-top: 0;
+	font-size: inherit;
+}
+
+.cn-root .cn-setting__help p + p {
+	margin-top: 8px;
+}
+
+.cn-root .cn-setting__help code {
+	padding: 1px 4px;
+	border-radius: 4px;
+	background: var(--cn-surface-3);
+	color: var(--cn-text-2);
+	font-family: var(--cn-mono);
+	font-size: 12px;
+}
+
+.cn-root .cn-setting__details {
+	margin: -4px 0 14px;
+}
+
+.cn-root .cn-setting--group {
+	padding: 14px 0 4px;
+	border-top: 1px solid var(--cn-border);
+}
+
+/*
+ * Text contrast on this form. The kit's inactive Segmented label is muted on
+ * its gray track, and its placeholder is faint (2.56:1, under the 4.5:1 text
+ * minimum). text-2 measures 9.45:1 on the track; muted (#495565) is 7.58:1 on
+ * a white input.
+ */
+.cn-root .cn-settings .cn-segmented__item {
+	color: var(--cn-text-2);
+}
+
+/*
+ * Layout, Position and Align (box): Three picture groups in one row (as in
+ * Consentinel Cloud), wrapping only when the card is too narrow.
+ */
+.cn-root .cn-banner-place {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 32px;
+}
+
+.cn-root .cn-banner-place > .cn-fieldset {
+	flex: none;
+}
+
+.cn-root .cn-segmented__item--glyph {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 12px;
+}
+
+.cn-root .cn-banner-glyph {
+	display: block;
+}
+
+.cn-root .cn-settings .cn-input::placeholder {
+	color: var(--cn-muted);
+}
+
+/* A group of controls under one heading: A fieldset that looks like a field. */
+.cn-root .cn-fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.cn-root .cn-fieldset__legend {
+	margin: 0 0 6px;
+	padding: 0;
+	color: var(--cn-text-2);
+	font-size: 13px;
+	font-weight: 550;
+}
+
+.cn-root .cn-fieldset > .cn-field__hint {
+	margin-top: 6px;
+}
+
+.cn-root .cn-setting-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+}
+
+.cn-root .cn-setting-controls.cn-stack {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+/* The category switches: A compact list, each row its own switch. */
+.cn-root .cn-setting-categories {
+	display: block;
+}
+
+.cn-root .cn-setting-categories .cn-setting + .cn-setting {
+	border-top: 0;
+}
+
+.cn-root .cn-setting-categories .cn-switch-row {
+	max-width: 360px;
+	padding: 6px 0;
+}
+
+.cn-root .cn-setting-categories .cn-switch-row__label {
+	font-weight: 500;
+}
+
+.cn-root .cn-field--pixel {
+	width: 140px;
+}
+
+.cn-root .cn-input--number {
+	max-width: 140px;
+}
+
+.cn-root .cn-input--color {
+	width: 64px;
+	padding: 3px;
+	cursor: pointer;
+}
+
+/* The shortcode reference. */
+
+/*
+ * "Also available as" badges in the Shortcodes card header: The block editor
+ * (WordPress's own block icon, from the Dashicons font wp-admin already loads)
+ * and Elementor (its mark, drawn inline in ShortcodesSection.js).
+ */
+.cn-root .cn-integrations {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-root .cn-integration {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 3px 10px 3px 6px;
+	border: 1px solid var(--cn-border);
+	border-radius: 999px;
+	background: var(--cn-surface);
+	color: var(--cn-text);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.4;
+	cursor: help;
+}
+
+.cn-root .cn-integration .dashicons {
+	width: 16px;
+	height: 16px;
+	font-family: dashicons, sans-serif;
+	font-size: 16px;
+	color: var(--cn-text);
+}
+
+.cn-root .cn-integration__icon {
+	flex: none;
+}
+
+.cn-root .cn-shortcodes {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 14px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-root .cn-shortcodes li {
+	margin: 0;
+}
+
+.cn-root .cn-shortcodes code {
+	display: inline-block;
+	margin-bottom: 4px;
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--cn-surface-3);
+	color: var(--cn-text);
+	font-family: var(--cn-mono);
+	font-size: 12.5px;
+}
+
+.cn-root .cn-shortcodes p {
+	color: var(--cn-text-2);
+}
+
+.cn-root .cn-shortcodes .cn-shortcodes__required {
+	margin-top: 6px;
+	color: var(--cn-warning-text);
+	font-weight: 550;
+}
+
+/* The "Reject all" statement: A plain paragraph, tied to no control. */
+.cn-root .cn-setting__statement {
+	padding-top: 14px;
+	color: var(--cn-muted);
+	font-size: 13px;
+}
+
+/*
+ * The save bar: Sticks to the bottom of the window while the form scrolls.
+ * It is about 61px tall (12px + 36px button + 12px + 1px border) and nearly
+ * opaque, so a control scrolled into view right at the window's bottom edge
+ * (keyboard focus, find-in-page) would sit behind it (WCAG 2.4.11). The
+ * window scrolls on <html>, so that is where the padding goes, and only while
+ * a save bar is on the page; 80px clears the bar with room to spare.
+ */
+html:has(.cn-root .cn-savebar) {
+	scroll-padding-bottom: 80px;
+}
+
+.cn-root .cn-savebar {
+	position: sticky;
+	z-index: 20;
+	bottom: 0;
+	display: flex;
+	justify-content: flex-end;
+	gap: 12px;
+	margin: 24px -32px 0;
+	padding: 12px 32px;
+	border-top: 1px solid var(--cn-border);
+	background: rgba(246, 247, 249, 0.92);
+	backdrop-filter: saturate(1.4) blur(10px);
+	-webkit-backdrop-filter: saturate(1.4) blur(10px);
+}
+
+/* The preview frame. banner.css is loaded INSIDE the iframe only. */
+.cn-root .cn-preview {
+	overflow: hidden;
+	border: 1px solid var(--cn-border);
+	border-radius: var(--cn-radius-lg);
+	background: var(--cn-surface);
+	box-shadow: var(--cn-shadow-sm);
+}
+
+.cn-root .cn-preview__head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 9px 12px;
+	border-bottom: 1px solid var(--cn-border);
+	background: var(--cn-surface-2);
+}
+
+.cn-root .cn-preview__dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--cn-border-strong);
+}
+
+.cn-root .cn-preview__label {
+	margin-left: auto;
+}
+
+/* The striped stage stands in for a page; the iframe's own document is
+   transparent, so the banner sits over it. Not interactive. */
+.cn-root .cn-preview__frame {
+	display: block;
+	width: 100%;
+	height: 360px;
+	border: 0;
+	background: repeating-linear-gradient(180deg, #f3f5f7 0, #f3f5f7 20px, #eef1f4 20px, #eef1f4 40px);
+	pointer-events: none;
+}
+
+.cn-root .cn-preview__note {
+	padding: 10px 12px 12px;
+	border-top: 1px solid var(--cn-border);
+	color: var(--cn-muted);
+	font-size: 12.5px;
+}
+
+/* --- Scan ---------------------------------------------------------------- */
+
+/* Text for assistive technology only (table captions, group legends). */
+.cn-root .cn-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	border: 0;
+	white-space: nowrap;
+}
+
+.cn-root .cn-scan-loading,
+.cn-root .cn-scan-actions__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	color: var(--cn-text-2);
+	font-size: 13px;
+}
+
+.cn-root .cn-scan-para {
+	margin: 0 0 8px;
+}
+
+.cn-root .cn-scan-para:last-child {
+	margin-bottom: 0;
+}
+
+.cn-root .cn-scan-disclosure > summary {
+	margin-bottom: 8px;
+}
+
+.cn-root .cn-scan-summary {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+/* The last-scan lines, in the mono face, each led by its label in bold. */
+.cn-root .cn-scan-summary > p {
+	margin: 0;
+	font-family: var(--cn-font-eyebrow);
+}
+
+.cn-root .cn-scan-summary strong {
+	color: var(--cn-text);
+	font-weight: 600;
+}
+
+/*
+ * Places an Overview button lands on (scrollToAnchor()): Kept clear of the
+ * WordPress admin bar and the app's sticky top bar when scrolled to.
+ */
+.cn-root [id^="cn-settings-"] {
+	scroll-margin-top: 96px;
+}
+
+.cn-root .cn-scan-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+/*
+ * The top of the Scan screen: The scan buttons and the last-scan lines in the
+ * main column, and the two explainers in an "About this scan" box beside them
+ * on wide screens. Narrower, the box drops below and everything is one column.
+ */
+.cn-root .cn-scan-top {
+	display: grid;
+	gap: 20px 32px;
+	align-items: start;
+}
+
+.cn-root .cn-scan-top__main {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+
+.cn-root .cn-scan-about {
+	padding: 16px 18px;
+	border: 1px solid var(--cn-border);
+	border-radius: var(--cn-radius-lg);
+	background: var(--cn-surface);
+}
+
+.cn-root .cn-scan-about__title {
+	margin: 0 0 12px;
+}
+
+.cn-root .cn-scan-about .cn-disclosure + .cn-disclosure {
+	margin-top: 10px;
+}
+
+/* The warning notes under the tracker table. */
+.cn-root .cn-scan-notes {
+	display: grid;
+	gap: 12px;
+	align-items: start;
+}
+
+@media (min-width: 1100px) {
+
+	.cn-root .cn-scan-top {
+		grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+	}
+
+	.cn-root .cn-scan-notes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* The Cloud panel. */
+.cn-root .cn-scan-cloud .cn-card__body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.cn-root .cn-scan-cloud .cn-stats {
+	align-self: stretch;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cn-root .cn-scan-cloud p {
+	margin: 0;
+}
+
+.cn-root .cn-scan-cloud__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.cn-root .cn-scan-verdict {
+	margin: 0;
+	color: #0e2148;
+	font-family: var(--cn-font-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1.2;
+}
+
+/* One color per Cloud verdict tier, so amber never reads like green. */
+.cn-root .cn-scan-verdict--exposed {
+	color: var(--cn-danger-text);
+}
+
+.cn-root .cn-scan-verdict--functional_tracking {
+	color: #b45309;
+}
+
+.cn-root .cn-scan-verdict--passive_only {
+	color: var(--cn-text-2);
+}
+
+.cn-root .cn-scan-verdict--protected {
+	color: #0e2148;
+}
+
+.cn-root .cn-scan-verdict--clean {
+	color: var(--cn-success-text);
+}
+
+/* Page selection. */
+.cn-root .cn-scan-pages__help {
+	margin: 0 0 10px;
+	max-width: 72ch;
+}
+
+.cn-root .cn-scan-pages__set {
+	margin: 0;
+}
+
+.cn-root .cn-scan-pages__list {
+	max-height: 280px;
+	margin-top: 4px;
+	overflow-y: auto;
+}
+
+/* The page list, in the mono face. */
+.cn-root .cn-scan-pages__item {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 4px 0;
+	font-family: var(--cn-font-eyebrow);
+	font-size: 13.5px;
+}
+
+.cn-root .cn-scan-pages__item .cn-muted {
+	font-size: inherit;
+}
+
+.cn-root .cn-scan-pages > summary strong {
+	font-weight: 650;
+}
+
+.cn-root .cn-scan-pages__home {
+	color: var(--cn-text-2);
+}
+
+.cn-root .cn-scan-pages__save {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 12px;
+}
+
+/* The tracker table and what surrounds it. */
+.cn-root .cn-scan-results {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.cn-root .cn-scan-results > p,
+.cn-root .cn-scan-intro p {
+	margin: 0;
+	max-width: 80ch;
+}
+
+.cn-root .cn-scan-heading {
+	margin: 0 0 6px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.cn-root .cn-scan-table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--cn-border);
+	border-radius: var(--cn-radius-lg);
+	background: var(--cn-surface);
+}
+
+.cn-root .cn-scan-table th,
+.cn-root .cn-scan-table td {
+	padding: 10px 14px;
+	vertical-align: top;
+}
+
+.cn-root .cn-scan-table td:nth-child(n + 2) {
+	min-width: 92px;
+}
+
+/*
+ * The two selects keep room for their longest option ("Functional", "Block
+ * until consent") plus padding and arrow, at the table's 13px. A cell's
+ * min-width here includes its 28px of padding: "Block until consent" measured
+ * 116px of text, 155px as a select, so its column needs 190px; "Strictly
+ * Necessary" measured 114px at the chip's heavier weight, so 186px. Narrower
+ * windows scroll the table inside its region rather than squeeze them into
+ * "Block until cons…".
+ */
+.cn-root .cn-scan-table td.cn-scan-col--category {
+	min-width: 186px;
+}
+
+.cn-root .cn-scan-table td.cn-scan-col--mode {
+	min-width: 190px;
+}
+
+.cn-root .cn-scan-table {
+	min-width: 860px;
+	font-size: 13px;
+}
+
+.cn-root .cn-scan-table .cn-select select {
+	min-height: 32px;
+	height: 32px;
+	padding-left: 9px;
+	padding-right: 28px;
+	font-size: 13px;
+}
+
+.cn-root .cn-scan-table .cn-select__arrow {
+	right: 9px;
+}
+
+.cn-root .cn-scan-note {
+	margin-top: 4px;
+	color: var(--cn-muted);
+	font-family: var(--cn-mono);
+	font-size: 11.5px;
+	line-height: 1.4;
+}
+
+.cn-root .cn-scan-note--warn {
+	color: var(--cn-danger-text);
+	font-weight: 600;
+}
+
+.cn-root .cn-scan-managed__tag {
+	margin-left: 8px;
+	color: var(--cn-muted);
+	font-size: 11.5px;
+	white-space: nowrap;
+}
+
+/* The vendor, under the tracker's name. */
+.cn-root .cn-scan-vendor {
+	margin-top: 2px;
+	color: var(--cn-muted);
+	font-size: 12.5px;
+}
+
+/* "Found In": One entry per line ("Active theme", "Plugins: a, b"). */
+.cn-root .cn-scan-col--found > div + div {
+	margin-top: 4px;
+}
+
+/* "+N more" / "Show fewer" in the Status column's page list. Its focus ring
+   is the app's plain-button outline (the button:not(...) rule above). */
+.cn-root .cn-scan-more {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--cn-accent);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+/* The status badge ("Not seen on the 13 pages checked") stays on one line
+   where the table has room, and wraps in a narrower window instead of
+   widening its column past the table's width (it fits a 1160px window). */
+@media (max-width: 1399px) {
+
+	.cn-root .cn-scan-table .cn-badge {
+		height: auto;
+		min-height: 22px;
+		padding-top: 3px;
+		padding-bottom: 3px;
+		line-height: 1.35;
+		white-space: normal;
+	}
+}
+
+/* The CIPA-risk badge stays on one line, however narrow the column. */
+.cn-root .cn-scan-risk {
+	display: inline-block;
+	margin-top: 6px;
+	white-space: nowrap;
+	padding: 3px 7px;
+	border: 1px solid;
+	border-radius: 999px;
+	font-family: var(--cn-mono);
+	font-size: 10px;
+	letter-spacing: 0.055em;
+	line-height: 1;
+}
+
+.cn-root .cn-scan-risk--high {
+	background: #fde2e2;
+	color: #8a1c1c;
+	border-color: #e0a3a3;
+}
+
+.cn-root .cn-scan-risk--medium {
+	background: #fff4d6;
+	color: #7a5300;
+	border-color: #e4cd88;
+}
+
+/* A mode that is saved but not enforced because blocking is off. */
+.cn-root .cn-select.is-inert select {
+	opacity: 0.75;
+}
+
+/*
+ * The category select wears the category chip: The wrapper carries
+ * `.cn-category--<cat>` (the shared color triple), the select inherits it.
+ */
+.cn-root .cn-scan-select {
+	border-radius: var(--cn-radius);
+}
+
+.cn-root .cn-scan-select select {
+	border-color: inherit;
+	background-color: transparent;
+	color: inherit;
+	font-weight: 550;
+}
+
+/* --- Responsive --------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+
+	/* The active nav item already names the screen. */
+	.cn-crumbs {
+		display: none;
+	}
+
+	/* The preview moves under the form. */
+	.cn-root .cn-settings__layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cn-root .cn-settings__preview {
+		position: static;
+	}
+}
+
+@media (max-width: 960px) {
+
+	.cn-topbar__inner,
+	.cn-main {
+		padding-left: 20px;
+		padding-right: 20px;
+	}
+
+	.cn-stats,
+	.cn-grid-2 {
+		grid-template-columns: 1fr;
+	}
+
+	.cn-root .cn-scan-cloud .cn-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cn-page-head {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.cn-root .cn-savebar {
+		margin-right: -20px;
+		margin-left: -20px;
+		padding-right: 20px;
+		padding-left: 20px;
+	}
+}
+
+@media (max-width: 782px) {
+
+	.cn-root,
+	.cn-app {
+		min-height: calc(100vh - 46px);
+	}
+
+	.cn-topbar__inner {
+		flex-wrap: wrap;
+		height: auto;
+		padding-top: 12px;
+		padding-bottom: 12px;
+	}
+
+	.cn-topbar__end {
+		width: 100%;
+		margin-left: 0;
+		overflow-x: auto;
+	}
+}
+
+@media (max-width: 600px) {
+
+	.cn-brand__version {
+		display: none;
+	}
+}
+
+/* --- Log ----------------------------------------------------------------- */
+
+.cn-root .cn-log-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--cn-muted);
+}
+
+.cn-root .cn-log-copy {
+	margin: 0;
+	max-width: 80ch;
+	color: var(--cn-muted);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+.cn-root .cn-log-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--cn-border);
+	border-radius: var(--cn-radius-lg);
+	background: var(--cn-surface);
+}
+
+.cn-root .cn-log-table {
+	min-width: 720px;
+}
+
+.cn-root .cn-log-table th,
+.cn-root .cn-log-table td {
+	padding: 10px 14px;
+	vertical-align: top;
+}
+
+.cn-root .cn-log-table td:first-child {
+	white-space: nowrap;
+}
+
+/*
+ * The choice marks: A green check for a category the visitor allowed, a red
+ * cross for one refused. The mark itself still says which, so nothing relies
+ * on color alone. Both are text, so both clear 4.5:1 on white: #047857 at
+ * 5.48:1, #be123c at 6.29:1 (log-table.test.js recomputes them).
+ */
+.cn-root .cn-choice {
+	font-weight: 400;
+}
+
+.cn-root .cn-choice--on {
+	color: #047857;
+}
+
+.cn-root .cn-choice--off {
+	color: #be123c;
+}
+
+/* A header label with an info tooltip beside it. */
+.cn-root .cn-log-th-tip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+/* --- Info tooltip (ui/InfoTip.js) ---------------------------------------- */
+
+.cn-root .cn-infotip {
+	display: inline-flex;
+}
+
+.cn-root .cn-infotip__button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--cn-muted);
+	cursor: help;
+}
+
+.cn-root .cn-infotip__button:hover {
+	color: var(--cn-text);
+}
+
+/*
+ * Pinned to the screen by InfoTip (position: fixed, top and left inline), so
+ * the scrolling log table cannot clip it. It sits inside a table header, so
+ * every inherited header style is reset.
+ */
+.cn-root .cn-infotip__bubble {
+	z-index: 100000;
+	width: 280px;
+	max-width: calc(100vw - 16px);
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--cn-text);
+	color: #fff;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	white-space: normal;
+}
+
+.cn-root .cn-infotip__bubble:not([hidden]) {
+	display: block;
+}
+
+.cn-root .cn-log-pager {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.cn-root .cn-log-pager__jump {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+}
+
+.cn-root .cn-log-pager__jump .cn-input {
+	width: 5em;
+}
+
+.cn-root .cn-log-pager__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--cn-muted);
+	font-size: 13px;
+}
+
+.cn-root .cn-log-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+/* A page is loading: The rows on screen are the previous page's. */
+.cn-root .cn-stack.is-busy .cn-log-wrap {
+	opacity: 0.55;
+}
+
+/* --- Cloud --------------------------------------------------------------- */
+
+/* The screen's own status check is under way (nothing cached to show yet). */
+.cn-root .cn-cloud-checking {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	color: var(--cn-muted);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+.cn-root .cn-cloud-copy {
+	margin: 0;
+	max-width: 80ch;
+	color: var(--cn-muted);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+.cn-root .cn-cloud-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+/* --- Advantages of Consentinel Cloud (the dialog on the Cloud screen) ---- */
+
+.cn-root .cn-advantages {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+}
+
+.cn-root .cn-advantages ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-root .cn-advantages__featured {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+.cn-root .cn-advantages__feature {
+	margin: 0;
+	padding: 14px 16px;
+	border: 1px solid var(--cn-accent-border);
+	border-radius: var(--cn-radius-lg);
+	background: var(--cn-accent-soft);
+}
+
+.cn-root .cn-advantages__feature-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.cn-root .cn-advantages__icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 5px;
+	border-radius: 6px;
+	background-color: #fff;
+	color: var(--cn-accent);
+}
+
+.cn-root .cn-advantages__title {
+	display: block;
+	margin: 0;
+	color: var(--cn-text);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.cn-root .cn-advantages__feature-head .cn-advantages__title {
+	flex: 1;
+	min-width: 0;
+}
+
+.cn-root .cn-advantages__body {
+	margin: 2px 0 0;
+	color: var(--cn-muted);
+	font-size: 13.5px;
+}
+
+.cn-root .cn-advantages__group .cn-eyebrow {
+	margin: 0 0 10px;
+}
+
+.cn-root .cn-advantages__list {
+	display: grid;
+	gap: 12px;
+}
+
+.cn-root .cn-advantages__list > li {
+	margin: 0;
+	padding-left: 14px;
+	border-left: 2px solid var(--cn-gold);
+}

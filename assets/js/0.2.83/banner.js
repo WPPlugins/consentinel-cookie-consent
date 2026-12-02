@@ -11,7 +11,7 @@
 	// In an unstaged checkout the placeholder survives verbatim, which
 	// reportVersion() reads as "unknown" and stays silent — dev installs raise
 	// no reports.
-	var SCRIPT_VERSION = '0.2.79';
+	var SCRIPT_VERSION = '0.2.83';
 	var RETRY_DELAYS = [400, 1500];
 
 	// Retry policy for a consent write, as a PURE function of (status, attempt)

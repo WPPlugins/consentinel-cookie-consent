@@ -33,6 +33,7 @@ class Plugin {
 		add_action( 'rest_api_init', [ Consent::class, 'register_routes' ] );
 		add_action( 'rest_api_init', [ Asset_Version::class, 'register_routes' ] );
 		add_action( 'rest_api_init', [ \Consentinel\Bridge_Rest::class, 'register_routes' ] );
+		add_action( 'rest_api_init', [ Admin_Rest::class, 'register_routes' ] );
 
 		( new Blocks() )->hooks();
 		( new Elementor_Integration() )->hooks();

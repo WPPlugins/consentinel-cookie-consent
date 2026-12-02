@@ -286,13 +286,32 @@
 	justify-content: center;
 	align-items: center;
 	padding: 8px 20px;
-	background: #eef4fb;
+	/* A faint shade of the banner background toward its own text color
+	   (--cg-brand-strip, computed server-side like --cg-bg-fg), so the strip
+	   belongs to whatever background the owner picks. It was a fixed light
+	   blue, which sat on a dark banner like a sticker. */
+	background: var(--cg-brand-strip, var(--cg-bg));
 	border-radius: 8px 8px 0 0;
 }
 #consentinel-root .cg-brandbar__link { display: inline-flex; align-items: center; opacity: 0.85; transition: opacity 0.15s ease; }
 #consentinel-root .cg-brandbar__link:hover,
 #consentinel-root .cg-brandbar__link:focus { opacity: 1; }
-#consentinel-root .cg-brandbar__logo { height: 18px; width: auto; display: block; }
+/* The logo is a one-color mask painted with --cg-bg-fg: Black or white,
+   whichever reads better on the background, like the cookie and the shield.
+   107px is 18px high at the artwork's 118.13 x 19.82 proportions. */
+#consentinel-root .cg-brandbar__logo {
+	display: block; width: 107px; height: 18px;
+	background-color: var(--cg-bg-fg, var(--cg-fg));
+	-webkit-mask: url(../../img/consentinel-logo-black.svg) center / contain no-repeat;
+	mask: url(../../img/consentinel-logo-black.svg) center / contain no-repeat;
+}
+/* Windows High Contrast and other forced-colors modes replace background
+   colors, which would paint the masked icons and logo in the page's own
+   background color: invisible. Draw them in the system text color instead. */
+@media (forced-colors: active) {
+	#consentinel-root .cg-heading-icon,
+	#consentinel-root .cg-brandbar__logo { forced-color-adjust: none; background-color: CanvasText; }
+}
 /* Banner: full-bleed across the banner's own padding (16px 20px). */
 #consentinel-root .cg-banner .cg-brandbar { flex: 0 0 100%; margin: 0 0 -16px; }
 

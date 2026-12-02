@@ -1,0 +1,2246 @@
+# Copyright (C) 2026 sliStudios Web Development
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-02T14:16:57+00:00\n"
+"Project-Id-Version: Consentinel Cookie Consent 0.2.83\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/consentinel-cookie-consent\n"
+"X-Domain: consentinel-cookie-consent\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: consentinel.php:3
+msgid "Consentinel Cookie Consent"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: consentinel.php:4
+msgid "https://consentinel.co"
+msgstr ""
+
+#. Description of the plugin
+#: consentinel.php:5
+msgid "CIPA-focused cookie consent that blocks non-essential trackers before consent, with a local banner, scanner, GPC, and optional Cloud sync."
+msgstr ""
+
+#. Author of the plugin
+#: consentinel.php:7
+msgid "sliStudios Web Development"
+msgstr ""
+
+#. Author URI of the plugin
+#: consentinel.php:8
+msgid "https://slistudios.com"
+msgstr ""
+
+#: consentinel.php:69
+msgid "Consentinel is installed twice."
+msgstr ""
+
+#: consentinel.php:71
+msgid "Only one copy is running; the other is doing nothing. Deactivate and delete the duplicate — leaving both active risks a fatal error on the next update."
+msgstr ""
+
+#: consentinel.php:73
+msgid "— running"
+msgstr ""
+
+#: consentinel.php:75
+msgid "— loaded but inert"
+msgstr ""
+
+#: includes/class-admin-notices.php:78
+msgid "Server-side tracker gating is OFF on this site."
+msgstr ""
+
+#: includes/class-admin-notices.php:79
+#: includes/class-admin-view.php:1080
+msgid "This server is not gating tracker scripts before the page is sent. Blocking in the browser comes from Consentinel Cloud."
+msgstr ""
+
+#: includes/class-admin-notices.php:82
+#: includes/class-admin-notices.php:106
+#: build/index.js:1
+msgid "Compliance & Consent"
+msgstr ""
+
+#: includes/class-admin-notices.php:93
+msgid "With “Block Trackers” disabled, Consentinel intercepts nothing: Third-party scripts, pixels, and beacons all fire freely, and the per-tracker Blocking modes on the Scan screen — including “Always block” — are not enforced."
+msgstr ""
+
+#: includes/class-admin-notices.php:95
+msgid "Your compliance mode is “Block until consent — everyone”, but nothing is being blocked."
+msgstr ""
+
+#: includes/class-admin-notices.php:96
+msgid "The banner still appears and the consent log still records choices, which creates a false sense of protection: trackers transmit before consent regardless. This is precisely the posture CIPA claims target."
+msgstr ""
+
+#: includes/class-admin-notices.php:102
+#: includes/class-admin-view.php:1103
+msgid "Tracker blocking is OFF — no tracker is being blocked."
+msgstr ""
+
+#: includes/class-admin-rest.php:395
+msgid "A Legal Hold is on for this site in Consentinel Cloud, so its consent log cannot be cleared until the hold is lifted."
+msgstr ""
+
+#: includes/class-admin-rest.php:402
+msgid "Consentinel Cloud could not confirm whether a Legal Hold is on for this site, so the consent log was not cleared. Check the Cloud screen, then try again."
+msgstr ""
+
+#: includes/class-admin-service.php:59
+msgid "Managed by Consentinel Cloud — change this in the Cloud dashboard."
+msgstr ""
+
+#: includes/class-admin-view.php:50
+msgid "Active"
+msgstr ""
+
+#. translators: %d: number of pages the live check fetched
+#: includes/class-admin-view.php:58
+#, php-format
+msgid "Not seen on the %d page checked"
+msgid_plural "Not seen on the %d pages checked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-admin-view.php:65
+msgid "Unverified — no live check has run"
+msgstr ""
+
+#: includes/class-admin-view.php:86
+msgid "managed by Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:132
+msgid "Scan source files"
+msgstr ""
+
+#: includes/class-admin-view.php:133
+msgid "Scan + Verify"
+msgstr ""
+
+#. translators: %s: the label of the scan button above, e.g. "Scan + Verify"
+#: includes/class-admin-view.php:152
+#, php-format
+msgid "Or just click \"%s\" — your selection is applied automatically."
+msgstr ""
+
+#: includes/class-admin-view.php:157
+msgid "Tracker Code in This Site’s Theme and Plugins"
+msgstr ""
+
+#: includes/class-admin-view.php:158
+msgid "This list comes from reading the files installed on this server — it shows what tracker code is present, not what visitors received. Consentinel Cloud's crawl above measures what actually loaded in a real browser. Neither can see what the other sees: this scan cannot tell you whether a tracker fired, and the crawl cannot see code that never ran."
+msgstr ""
+
+#: includes/class-admin-view.php:163
+msgid "No known trackers were detected in your active theme or plugins."
+msgstr ""
+
+#: includes/class-admin-view.php:181
+msgid "The scan below looks for known tracker signatures inside the source code of your active theme and plugins. A match means the tracker code is present in a file — it does NOT mean the tracker is actively loading on your pages, and this scan never executes JavaScript, so it cannot tell you what any visitor actually received. What visitors receive is measured by Consentinel Cloud, in the panel above: a real browser across your site, twice, before and after consent. While this site is connected to Cloud, Cloud also builds the visitor preferences modal from its own published configuration — not from this scan."
+msgstr ""
+
+#: includes/class-admin-view.php:182
+msgid "The source scan runs automatically once a week and after activation, and you can re-run it any time after changing plugin configs. It no longer chains a local live check while this site is connected to Consentinel Cloud — Cloud's crawl above is the measurement that is kept current. \"Re-verify only\" still forces a local live check on demand if you specifically want one."
+msgstr ""
+
+#: includes/class-admin-view.php:186
+msgid "The scanner looks for known tracker signatures inside the source code of your active theme and plugins. A match means the tracker code is present in a file — it does NOT always mean the tracker is actively loading on your pages. The follow-up live check fetches your home page and other pages on your site and confirms which trackers actually render there; only those are shown to visitors in the preferences modal. It reads server-rendered HTML only and never runs JavaScript, so a tag injected at runtime by Google Tag Manager or a header-snippet plugin stays invisible no matter how many pages it checks — that is why \"not seen\" below is not the same as \"confirmed absent.\""
+msgstr ""
+
+#: includes/class-admin-view.php:187
+msgid "Both steps run automatically once a week and after activation. Source scan also auto-triggers a live check, so you only need one click. Re-run manually any time after changing plugin configs."
+msgstr ""
+
+#: includes/class-admin-view.php:213
+msgid "These results are source-only so far."
+msgstr ""
+
+#: includes/class-admin-view.php:214
+msgid "The source scan found tracker code in your theme or plugins, but the live check has not run yet — so nothing here is confirmed to actually load for a visitor. Click \"Scan + Verify\" to check."
+msgstr ""
+
+#. translators: %s: comma-separated tag manager names, e.g. "Google Tag Manager"
+#: includes/class-admin-view.php:223
+#, php-format
+msgid "This scan found %s — and cannot see what it loads."
+msgstr ""
+
+#: includes/class-admin-view.php:226
+msgid "A tag manager loads its tags from the vendor at runtime, chosen by whoever manages the container. This check reads server HTML and does not execute JavaScript, so those tags are invisible to it — including any that fire before consent. Your tracker list below is therefore incomplete by an amount this scan cannot measure."
+msgstr ""
+
+#: includes/class-admin-view.php:228
+msgid "Consentinel Cloud runs a real browser across your site, twice — before and after consent — and reports what actually fires. The free tier covers 100 pages."
+msgstr ""
+
+#: includes/class-admin-view.php:230
+msgid "Run a free Cloud scan"
+msgstr ""
+
+#. translators: 1: time ago, 2: count
+#: includes/class-admin-view.php:255
+#, php-format
+msgid "Last Source Scan: %1$s ago. Found %2$d tracker(s) in the active theme and plugins."
+msgstr ""
+
+#: includes/class-admin-view.php:260
+msgid "No scan has been run yet."
+msgstr ""
+
+#. translators: 1: time ago, 2: tracker count, 3: page count
+#: includes/class-admin-view.php:267
+#, php-format
+msgid "Last Local Live Check: %1$s ago — paused while this site is connected to Consentinel Cloud, so these figures are frozen at that run and do not describe the site now. It found %2$d tracker(s) loading across %3$d page(s) at the time."
+msgstr ""
+
+#. translators: 1: time ago, 2: tracker count, 3: page count
+#: includes/class-admin-view.php:275
+#, php-format
+msgid "Last Live Check: %1$s ago. %2$d tracker(s) verified loading across %3$d page(s)."
+msgstr ""
+
+#. translators: %s: list of "page — error"
+#: includes/class-admin-view.php:301
+#, php-format
+msgid "Could not fetch: %s"
+msgstr ""
+
+#. translators: 1: number of pages not reached, 2: list of page labels
+#: includes/class-admin-view.php:309
+#, php-format
+msgid "%1$d page(s) not checked — the time budget ran out before reaching: %2$s"
+msgstr ""
+
+#. translators: 1: number of pages never added to the scan list, 2: the page cap
+#: includes/class-admin-view.php:317
+#, php-format
+msgid "%1$d additional page(s) on this site were not included in the scan at all — the %2$d-page limit was already full before they were reached. This is different from the time-budget warning above: these pages never had a chance to be checked."
+msgstr ""
+
+#: includes/class-admin-view.php:394
+msgid "not gated by Cloud"
+msgstr ""
+
+#. translators: %s: comma-separated plugin folder names.
+#: includes/class-admin-view.php:458
+#, php-format
+msgid "Plugins: %s"
+msgstr ""
+
+#. translators: %s: comma-separated network plugin folder names.
+#: includes/class-admin-view.php:461
+#, php-format
+msgid "Network plugins: %s"
+msgstr ""
+
+#: includes/class-admin-view.php:477
+msgid "Web fonts and icon kits: \"Always block\" stops them. \"Block until consent\" does not, because a font held back cannot be restored after consent. Unless you choose \"Always block\", treat them as loading before consent."
+msgstr ""
+
+#: includes/class-admin-view.php:479
+msgid "Consentinel Cloud shows which trackers this affects on your site."
+msgstr ""
+
+#: includes/class-admin-view.php:482
+msgid "Blocking modes: \"Always block\" means the tracker never loads. \"Block until consent\" means it loads once the visitor allows its category. \"Never block\" means it always loads. Consentinel blocks in the browser and, for scripts and stylesheets WordPress adds, server-side, before the page is sent. Test changes on a staging site first, because blocking can break maps, fonts or reCAPTCHA."
+msgstr ""
+
+#: includes/class-admin-view.php:483
+msgid "Scripts from your CDN or host: When your CDN or host adds a script after WordPress, such as Cloudflare's /cdn-cgi/ Web Analytics, Rocket Loader or Zaraz, no plugin on this server can gate it. Consentinel blocks what such a script sends once it runs, but cannot stop the browser fetching it. To keep it silent before consent, turn that feature off at your CDN."
+msgstr ""
+
+#: includes/class-admin-view.php:515
+msgid "Consentinel Cloud — Deep Crawl"
+msgstr ""
+
+#: includes/class-admin-view.php:523
+msgid "Open in Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:526
+msgid "Sign-in required."
+msgstr ""
+
+#: includes/class-admin-view.php:527
+#: build/index.js:1
+#: build/index.js:11
+msgid "Compliance tooling, not legal advice."
+msgstr ""
+
+#: includes/class-admin-view.php:532
+msgid "Consentinel Cloud has not completed a crawl of this site yet. Once it has, the verdict and what it measured appear here."
+msgstr ""
+
+#: includes/class-admin-view.php:533
+msgid "No crawl results have reached this site yet. Either Consentinel Cloud has not crawled this site, or this site has not been able to read a result from Cloud — nothing about your trackers is being claimed here either way. Open the dashboard to see what Cloud has."
+msgstr ""
+
+#: includes/class-admin-view.php:543
+msgid "CIPA exposure"
+msgstr ""
+
+#: includes/class-admin-view.php:544
+msgid "Collects data"
+msgstr ""
+
+#: includes/class-admin-view.php:545
+msgid "Asset delivery"
+msgstr ""
+
+#: includes/class-admin-view.php:546
+#: includes/trackers.php:726
+msgid "Strictly necessary"
+msgstr ""
+
+#. translators: 1: page count, 2: human-readable age e.g. "3 days", 3: cadence word
+#: includes/class-admin-view.php:565
+#, php-format
+msgid "Measured by Consentinel Cloud across %1$s pages, %2$s ago. Automatic crawls: %3$s."
+msgstr ""
+
+#. translators: 1: page count, 2: cadence word
+#: includes/class-admin-view.php:573
+#, php-format
+msgid "Measured by Consentinel Cloud across %1$s pages. Automatic crawls: %2$s."
+msgstr ""
+
+#: includes/class-admin-view.php:633
+msgid "Connect this site to Consentinel Cloud to manage consent from the cloud dashboard."
+msgstr ""
+
+#: includes/class-admin-view.php:652
+msgid "Bridged delivery is off: Consentinel Cloud rejected this site's connection, so this site went back to its own Consentinel settings. Reconnect to resume Cloud management, or disconnect to clear the connection."
+msgstr ""
+
+#: includes/class-admin-view.php:656
+msgid "Connected, but nothing has been published in Consentinel Cloud yet — so this site is still using its own Consentinel banner and blocking. That is deliberate: Cloud only takes over once it has a banner to serve, so a connected-but-empty account can never leave this site unprotected."
+msgstr ""
+
+#: includes/class-admin-view.php:660
+msgid "Publish your banner in Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:662
+msgid "to hand this site over."
+msgstr ""
+
+#: includes/class-admin-view.php:672
+msgid "Checking the connection with Consentinel Cloud…"
+msgstr ""
+
+#: includes/class-admin-view.php:676
+msgid "Connected and verified. Consentinel Cloud is the system of record for this site."
+msgstr ""
+
+#: includes/class-admin-view.php:680
+msgid "Connected, but this site's domain isn't verified yet. Cloud verifies by fetching a one-time challenge from your domain; if that can't be reached it falls back to DNS verification."
+msgstr ""
+
+#: includes/class-admin-view.php:684
+msgid "Connected, but Consentinel Cloud is rejecting this site's connection. The site may have been removed from Cloud, or this connection may have been replaced. Reconnect if the site still exists in Cloud, or disconnect to go back to this site's own Consentinel settings."
+msgstr ""
+
+#. translators: %s: human-readable time diff since the last successful Cloud sync, e.g. "3 days" or "45 mins"
+#: includes/class-admin-view.php:692
+#, php-format
+msgid "Connected, but Consentinel Cloud can't be reached, and this site's settings are now %s old. The site keeps using that last configuration, so anything changed in the dashboard since then hasn't reached it."
+msgstr ""
+
+#: includes/class-admin-view.php:695
+msgid "Connected, but Consentinel Cloud can't be reached right now. This is usually temporary — the site keeps using the last configuration Cloud published."
+msgstr ""
+
+#. translators: %s: human-readable time diff, e.g. "2 minutes"
+#: includes/class-admin-view.php:702
+#, php-format
+msgid "Last checked: %s ago."
+msgstr ""
+
+#. translators: 1: config version number, 2: human-readable time diff, e.g. "2 minutes"
+#: includes/class-admin-view.php:714
+#, php-format
+msgid "Cloud config v%1$d — last synced %2$s ago."
+msgstr ""
+
+#: includes/class-admin-view.php:718
+msgid "unknown"
+msgstr ""
+
+#: includes/class-admin-view.php:724
+msgid "No published Cloud config yet — publish this site in the Cloud dashboard to activate bridged delivery."
+msgstr ""
+
+#: includes/class-admin-view.php:772
+msgid "That page was out of date, so nothing was saved. Consentinel was updated after it was opened. Make the change again here."
+msgstr ""
+
+#: includes/class-admin-view.php:780
+msgid "Connected to Consentinel Cloud. Nothing is published there yet, so this site is still using its own Consentinel banner and blocking — publish in Cloud to hand it over."
+msgstr ""
+
+#: includes/class-admin-view.php:782
+msgid "Connected to Consentinel Cloud. Cloud is now the system of record for this site."
+msgstr ""
+
+#: includes/class-admin-view.php:785
+msgid "Disconnected from Consentinel Cloud. This site is now using its own Consentinel settings for the banner and blocking."
+msgstr ""
+
+#: includes/class-admin-view.php:788
+msgid "Could not connect to Consentinel Cloud. Please try again."
+msgstr ""
+
+#: includes/class-admin-view.php:791
+msgid "Consentinel Cloud couldn't start the connection: this site's Site Address and WordPress Address are on different domains, and Cloud verifies a single domain per site. Both need to be on the same domain for this site to connect."
+msgstr ""
+
+#: includes/class-admin-view.php:794
+msgid "Consentinel Cloud couldn't start the connection: this site is served from a subfolder path, and Cloud verifies one dedicated domain per site. Connect a site that has its own domain or subdomain — for example, by mapping a dedicated domain onto this subsite."
+msgstr ""
+
+#: includes/class-admin-view.php:799
+msgid "Synced with Consentinel Cloud."
+msgstr ""
+
+#: includes/class-admin-view.php:802
+msgid "Synced — but nothing is published in Cloud yet, so there was nothing to apply. Publish your banner in Cloud to hand this site over."
+msgstr ""
+
+#: includes/class-admin-view.php:808
+msgid "Could not reach Consentinel Cloud. This site kept its last known settings — nothing changed."
+msgstr ""
+
+#: includes/class-admin-view.php:853
+msgid "Strictly Necessary"
+msgstr ""
+
+#: includes/class-admin-view.php:866
+msgid "⛨ Block until consent — everyone (CIPA-safe + CCPA + GDPR) — Recommended"
+msgstr ""
+
+#: includes/class-admin-view.php:867
+#: includes/class-admin-view.php:1035
+msgid "Opt-out — everyone (CCPA only, NOT CIPA-safe)"
+msgstr ""
+
+#: includes/class-admin-view.php:868
+#: includes/class-admin-view.php:1042
+msgid "Auto (geolocate) — DEPRECATED, now behaves as Block until consent"
+msgstr ""
+
+#. translators: 1: total log rows, 2: table name, 3: retention months
+#: includes/class-admin-view.php:898
+#, php-format
+msgid "Server-side consent log — %1$d record(s) total. Stored in %2$s. Records older than %3$d month(s) are purged daily."
+msgstr ""
+
+#: includes/class-admin-view.php:909
+msgid "This site's own log has no consent records."
+msgstr ""
+
+#: includes/class-admin-view.php:910
+#: build/index.js:10
+msgid "No consent has been recorded yet."
+msgstr ""
+
+#: includes/class-admin-view.php:913
+msgid "Consentinel Cloud runs this site's banner, so new consent decisions are recorded in Cloud, not in this log. This log holds only the decisions recorded before then."
+msgstr ""
+
+#: includes/class-admin-view.php:915
+msgid "Open the Consent Log in Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:994
+#: includes/class-admin-view.php:1018
+#: build/index.js:1
+msgid "Compliance Mode"
+msgstr ""
+
+#: includes/class-admin-view.php:996
+msgid "Tracker Blocking Mode"
+msgstr ""
+
+#: includes/class-admin-view.php:998
+msgid "Banner Settings"
+msgstr ""
+
+#: includes/class-admin-view.php:1000
+#: includes/class-admin-view.php:1173
+msgid "Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:1002
+#: includes/class-admin-view.php:1243
+msgid "Scanner"
+msgstr ""
+
+#: includes/class-admin-view.php:1004
+#: includes/class-admin-view.php:1275
+#: includes/class-admin.php:451
+#: build/index.js:11
+msgid "Consent Records"
+msgstr ""
+
+#: includes/class-admin-view.php:1025
+msgid "Set in Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:1026
+msgid "Consentinel Cloud's published configuration decides how visitors are asked for consent on this site."
+msgstr ""
+
+#: includes/class-admin-view.php:1036
+msgid "Trackers can run before a visitor opts out. This meets the CCPA opt-out model only; it is not the CIPA-safe posture."
+msgstr ""
+
+#: includes/class-admin-view.php:1046
+msgid "Applies to every visitor: A tracker set to \"Block until consent\" on the Scan screen loads only after the visitor consents."
+msgstr ""
+
+#: includes/class-admin-view.php:1048
+msgid "Tracker blocking is off, so no tracker waits for consent, whatever its blocking mode."
+msgstr ""
+
+#: includes/class-admin-view.php:1053
+msgid "Block until consent — everyone"
+msgstr ""
+
+#: includes/class-admin-view.php:1069
+#: build/index.js:1
+msgid "Block Trackers"
+msgstr ""
+
+#: includes/class-admin-view.php:1070
+#: includes/class-admin-view.php:1132
+msgid "On"
+msgstr ""
+
+#: includes/class-admin-view.php:1070
+#: includes/class-admin-view.php:1141
+msgid "Off"
+msgstr ""
+
+#: includes/class-admin-view.php:1079
+msgid "This server also gates the tracker scripts WordPress enqueues, before the page is sent. Blocking in the browser comes from Consentinel Cloud."
+msgstr ""
+
+#: includes/class-admin-view.php:1093
+msgid "Trackers are blocked according to their blocking modes on the Scan screen, within the limits noted there."
+msgstr ""
+
+#: includes/class-admin-view.php:1117
+#: build/index.js:1
+msgid "Banner"
+msgstr ""
+
+#: includes/class-admin-view.php:1122
+msgid "Served by Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:1123
+msgid "Consentinel Cloud's published banner replaces this site's own banner."
+msgstr ""
+
+#: includes/class-admin-view.php:1133
+msgid "Shown automatically to new visitors."
+msgstr ""
+
+#: includes/class-admin-view.php:1142
+#: build/index.js:1
+msgid "Off = banner is suppressed, but shortcodes and the modal still work."
+msgstr ""
+
+#: includes/class-admin-view.php:1161
+msgid "Open Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:1176
+msgid "Not connected"
+msgstr ""
+
+#: includes/class-admin-view.php:1187
+#: includes/class-admin-view.php:1197
+msgid "Connection rejected — using this site's own settings"
+msgstr ""
+
+#: includes/class-admin-view.php:1188
+#: includes/class-admin-view.php:1202
+msgid "Connection rejected"
+msgstr ""
+
+#: includes/class-admin-view.php:1198
+msgid "Connected — nothing published yet"
+msgstr ""
+
+#: includes/class-admin-view.php:1199
+msgid "Connected — status not checked recently"
+msgstr ""
+
+#: includes/class-admin-view.php:1200
+msgid "Connected and verified"
+msgstr ""
+
+#: includes/class-admin-view.php:1201
+msgid "Connected — domain not verified"
+msgstr ""
+
+#: includes/class-admin-view.php:1203
+msgid "Cloud unreachable"
+msgstr ""
+
+#: includes/class-admin-view.php:1220
+msgid "This site is connected to Consentinel Cloud. Open the Cloud screen to check the connection's current status."
+msgstr ""
+
+#. translators: %s: human-readable time diff since the last successful Cloud sync, e.g. "3 days" or "45 mins"
+#: includes/class-admin-view.php:1236
+#: includes/class-bridge-admin.php:376
+#, php-format
+msgid "This site's consent settings haven't been updated from Consentinel Cloud in %s. The banner and tracker blocking are still working, using the settings from that last update — but any changes made in the dashboard since then haven't reached this site. If that's unexpected, ask your administrator to check it in Consentinel Cloud."
+msgstr ""
+
+#: includes/class-admin-view.php:1248
+msgid "Not run yet"
+msgstr ""
+
+#. translators: %d: number of trackers listed in the scan results
+#: includes/class-admin-view.php:1258
+#, php-format
+msgid "%d tracker found"
+msgid_plural "%d trackers found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-admin-view.php:1286
+msgid "Recorded in Consentinel Cloud"
+msgstr ""
+
+#: includes/class-admin-view.php:1287
+msgid "While Consentinel Cloud runs the banner, consent decisions are sent to Cloud, not to this log. This site's own log holds only the decisions recorded before then."
+msgstr ""
+
+#: includes/class-admin-view.php:1297
+msgid "Consent decisions recorded in the last 30 days"
+msgstr ""
+
+#: includes/class-admin.php:105
+#: includes/class-admin.php:106
+#: includes/class-admin.php:442
+#: includes/class-admin.php:447
+#: includes/class-blocks.php:43
+#: includes/class-elementor.php:24
+#: build/index.js:1
+#: build/index.js:6
+#: build/index.js:10
+#: build/index.js:11
+msgid "Consentinel"
+msgstr ""
+
+#: includes/class-admin.php:326
+msgid "Forbidden"
+msgstr ""
+
+#: includes/class-admin.php:443
+msgid "The admin app is missing its build files. Reinstall the plugin, or run \"npm run build\" in the plugin folder if you are developing it."
+msgstr ""
+
+#: includes/class-admin.php:448
+msgid "The Consentinel screen did not load."
+msgstr ""
+
+#: includes/class-admin.php:449
+msgid "JavaScript may be off or blocked in this browser, or one of the files this screen needs did not load. Your settings have not changed. Reload the page. If this keeps happening, check for a script optimizer or a JavaScript error from another plugin."
+msgstr ""
+
+#: includes/class-admin.php:451
+#: build/index.js:11
+msgid "The consent log and the configuration snapshot can still be downloaded here."
+msgstr ""
+
+#: includes/class-admin.php:452
+#: build/index.js:11
+msgid "Download consent log (CSV)"
+msgstr ""
+
+#: includes/class-admin.php:453
+#: build/index.js:10
+#: build/index.js:11
+msgid "Export configuration snapshot (JSON)"
+msgstr ""
+
+#: includes/class-admin.php:551
+#: includes/class-frontend.php:1654
+msgid "Privacy policy"
+msgstr ""
+
+#: includes/class-admin.php:555
+#: includes/class-frontend.php:1658
+msgid "Cookie policy"
+msgstr ""
+
+#: includes/class-admin.php:559
+#: includes/class-frontend.php:1662
+#: build/index.js:1
+msgid "Terms of Use"
+msgstr ""
+
+#: includes/class-admin.php:574
+msgid "Live preview"
+msgstr ""
+
+#: includes/class-admin.php:579
+msgid "Close and Accept"
+msgstr ""
+
+#: includes/class-admin.php:596
+#: includes/class-frontend.php:1701
+msgid "Preferences"
+msgstr ""
+
+#: includes/class-admin.php:597
+#: includes/class-frontend.php:1702
+#: includes/class-frontend.php:1744
+msgid "Reject all"
+msgstr ""
+
+#: includes/class-admin.php:598
+#: includes/class-frontend.php:1703
+#: includes/class-frontend.php:1745
+msgid "Accept all"
+msgstr ""
+
+#: includes/class-admin.php:603
+#: build/index.js:1
+msgid "Approximate preview — updates live as you edit. The “Powered by Consentinel” strip and the preferences modal are not shown here; the message renders as plain text."
+msgstr ""
+
+#: includes/class-asset-version.php:169
+#: includes/class-consent.php:97
+msgid "Invalid origin"
+msgstr ""
+
+#: includes/class-asset-version.php:498
+msgid "Purge your CDN and page cache. If a performance plugin removes query strings from static resources, that setting keeps the stale file alive indefinitely — it does not measurably improve load times, and it disables cache-busting for every plugin on this site."
+msgstr ""
+
+#. translators: %s: human-readable time difference, e.g. "3 hours".
+#: includes/class-asset-version.php:527
+#, php-format
+msgid "Last reported %s ago."
+msgstr ""
+
+#: includes/class-asset-version.php:549
+msgid "A browser reported an unexpected Consentinel banner script."
+msgstr ""
+
+#. translators: %s: the banner.js version this site serves.
+#: includes/class-asset-version.php:552
+#, php-format
+msgid "This site serves banner.js version %s, and a browser reported running a different one. If the two genuinely differ, controls on the consent banner can silently stop working."
+msgstr ""
+
+#: includes/class-asset-version.php:554
+msgid "This report comes from a public endpoint any client can post to, so treat it as a lead rather than a measurement."
+msgstr ""
+
+#: includes/class-asset-version.php:568
+msgid "Consentinel is serving out-of-date staged assets."
+msgstr ""
+
+#. translators: 1: version, 2: asset path.
+#: includes/class-asset-version.php:573
+#, php-format
+msgid "The version-stamped copy staged for %1$s is older than its source file (%2$s), so visitors receive stale code."
+msgstr ""
+
+#. translators: 1: version, 2: comma-separated asset paths.
+#: includes/class-asset-version.php:579
+#, php-format
+msgid "The version-stamped copies staged for %1$s are older than their source files (%2$s), so visitors receive stale code."
+msgstr ""
+
+#: includes/class-asset-version.php:583
+msgid "Re-run dev/bin/stage-assets.php and rebuild the release."
+msgstr ""
+
+#: includes/class-asset-version.php:591
+msgid "Consentinel assets are not version-stamped."
+msgstr ""
+
+#. translators: %s: asset path.
+#: includes/class-asset-version.php:596
+#, php-format
+msgid "%s is being served without a version in its path, so cache-busting depends on a ?ver= query string."
+msgstr ""
+
+#. translators: %s: comma-separated asset paths.
+#: includes/class-asset-version.php:601
+#, php-format
+msgid "%s are being served without a version in their paths, so cache-busting depends on a ?ver= query string."
+msgstr ""
+
+#. translators: %s: version.
+#: includes/class-asset-version.php:606
+#, php-format
+msgid "If anything on this site strips query strings from static resources, visitors can keep receiving an outdated banner script indefinitely. This build was packaged without staged copies for %s."
+msgstr ""
+
+#: includes/class-asset-version.php:664
+#: includes/class-consent-health.php:425
+msgid "Dismiss until the next update"
+msgstr ""
+
+#: includes/class-asset-version.php:719
+msgid "Consentinel consent banner assets"
+msgstr ""
+
+#: includes/class-asset-version.php:748
+msgid "Consentinel banner assets are staged and current on this server"
+msgstr ""
+
+#: includes/class-asset-version.php:751
+#: includes/class-asset-version.php:765
+#: includes/class-consent-health.php:498
+#: includes/class-consent-health.php:577
+msgid "Privacy"
+msgstr ""
+
+#: includes/class-asset-version.php:754
+msgid "The version-stamped banner script on this server is present and no older than its source, and no browser has reported running a different version. This checks the files on this server: it cannot see what a CDN or a visitor's browser has cached, and a browser running a very old script does not report at all."
+msgstr ""
+
+#: includes/class-blocks.php:122
+#: includes/class-frontend.php:1713
+#: includes/class-frontend.php:1762
+#: includes/class-frontend.php:1912
+#: includes/elementor-widgets.php:198
+msgid "Cookie preferences"
+msgstr ""
+
+#: includes/class-blocks.php:143
+#: includes/elementor-widgets.php:270
+#: includes/elementor-widgets.php:271
+#: includes/elementor-widgets.php:291
+msgid "Withdraw consent"
+msgstr ""
+
+#: includes/class-bridge-admin.php:77
+#: includes/class-bridge-admin.php:101
+#: includes/class-bridge-admin.php:137
+#: includes/class-bridge-admin.php:157
+#: includes/class-bridge-admin.php:176
+msgid "Insufficient permissions."
+msgstr ""
+
+#. translators: 1: human-readable grace window, e.g. "3 days" or "1 min" (filterable, so a literal day count can print "0 days"), 2: human-readable time diff, e.g. "3 days"
+#: includes/class-bridge-admin.php:271
+#, php-format
+msgid "Consentinel Cloud rejected this site's connection for more than %1$s, so Consentinel went back to this site's own banner and blocking %2$s ago. Reconnect to let Cloud manage this site again, or disconnect to clear the connection."
+msgstr ""
+
+#: includes/class-bridge-admin.php:273
+msgid "recently"
+msgstr ""
+
+#. translators: %s: human-readable time diff, e.g. "2 hours"
+#: includes/class-bridge-admin.php:282
+#, php-format
+msgid "Consentinel Cloud has been rejecting this site's connection for %s. This site is still showing the last banner Cloud published, but if the site was removed from Cloud that banner's script may no longer load. Check this site in your Cloud dashboard, or disconnect to go back to this site's own Consentinel settings."
+msgstr ""
+
+#: includes/class-bridge-admin.php:285
+msgid "Consentinel Cloud is rejecting this site's connection. This site is still showing the last banner Cloud published, but if the site was removed from Cloud that banner's script may no longer load. Check this site in your Cloud dashboard, or disconnect to go back to this site's own Consentinel settings."
+msgstr ""
+
+#: includes/class-bridge-admin.php:287
+msgid "Consentinel Cloud is rejecting this site's connection. This site is using its own Consentinel settings, so visitors are not affected. Reconnect or disconnect to clear this."
+msgstr ""
+
+#: includes/class-bridge-admin.php:303
+msgid "Open the Cloud screen"
+msgstr ""
+
+#: includes/class-bridge-admin.php:388
+msgid "Dismiss for 30 days"
+msgstr ""
+
+#: includes/class-cloud-policy.php:168
+msgid "No cookie policy has been generated in Consentinel Cloud for"
+msgstr ""
+
+#: includes/class-cloud-policy.php:170
+msgid "Generating one needs a Consentinel Cloud plan that includes the cookie-policy generator (Pro and above): run a deep crawl there and generate it on the Policies tab. Only site administrators see this note."
+msgstr ""
+
+#. translators: 1: number of failed consent writes. 2: date and time of the most recent failure.
+#: includes/class-consent-health.php:328
+#, php-format
+msgid "%1$d attempt to write a consent record failed, on %2$s."
+msgid_plural "%1$d attempts to write a consent record failed, most recently on %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of failed consent writes.
+#: includes/class-consent-health.php:345
+#, php-format
+msgid "%d attempt to write a consent record failed."
+msgid_plural "%d attempts to write a consent record failed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-consent-health.php:356
+msgid "Visitors saw the banner work normally, but their choice was not stored. One visitor can produce several attempts, because the banner retries a failed save — so this is a count of attempts, not of people. Check that the consent log table exists and that the database user can write to it."
+msgstr ""
+
+#: includes/class-consent-health.php:357
+msgid "The visitor saw the banner work normally, but their choice was not stored. Check that the consent log table exists and that the database user can write to it."
+msgstr ""
+
+#: includes/class-consent-health.php:360
+msgid "A consent record could not be saved."
+msgid_plural "Consent records could not be saved."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-consent-health.php:373
+msgid "Every consent record is being stored against the same address."
+msgstr ""
+
+#: includes/class-consent-health.php:374
+msgid "Consent records from many different browsers all carry an identical visitor hash, which is what happens when a CDN or reverse proxy sits in front of this site and Consentinel is reading the edge server's address instead of the visitor's. Records are still being written, but they cannot be told apart from one another, and every visitor shares one rate limit. Turn on \"Site is behind a proxy or CDN\" in Consentinel settings to fix it."
+msgstr ""
+
+#: includes/class-consent-health.php:380
+msgid "Consent recording needs attention."
+msgstr ""
+
+#: includes/class-consent-health.php:381
+msgid "Consentinel found a problem with the consent log."
+msgstr ""
+
+#: includes/class-consent-health.php:465
+msgid "Consentinel consent recording"
+msgstr ""
+
+#: includes/class-consent-health.php:483
+msgid "Consentinel server-side tag gating"
+msgstr ""
+
+#: includes/class-consent-health.php:516
+msgid "No failed consent writes recorded"
+msgstr ""
+
+#: includes/class-consent-health.php:521
+msgid "Consentinel has not recorded a failed consent write. This site is connected to Consentinel Cloud, which records consent itself — so this check covers only the local consent log, which is expected to stay empty while connected. Whether visitors' consent is being recorded is shown in Consentinel Cloud, not here."
+msgstr ""
+
+#: includes/class-consent-health.php:532
+msgid "Consentinel has not recorded a failed consent write. This only sees requests that reach Consentinel: a firewall or security plugin rejecting the consent endpoint before Consentinel runs would not appear here, and a site with very few records yet has not been checked for whether every record carries the same visitor address."
+msgstr ""
+
+#: includes/class-consent-health.php:584
+msgid "Server-side tag gating is off"
+msgstr ""
+
+#: includes/class-consent-health.php:587
+msgid "Output-buffer gating is turned off, which is the default. Scripts added with wp_enqueue_script are still gated; tags a plugin prints directly into the page header are not. Nothing is broken — this row simply has nothing to verify."
+msgstr ""
+
+#: includes/class-consent-health.php:597
+msgid "Server-side tag gating cannot run while blocking is off"
+msgstr ""
+
+#: includes/class-consent-health.php:600
+msgid "Output-buffer gating is switched on, but tracker blocking is switched off — so nothing is gated and this check has nothing to verify. Turn on blocking if you want tags printed directly into the page header to be gated. This is not a caching problem and clearing caches will not change it."
+msgstr ""
+
+#: includes/class-consent-health.php:607
+msgid "Server-side tag gating reached the page we checked"
+msgstr ""
+
+#: includes/class-consent-health.php:610
+msgid "Consentinel fetched this site's home page the way a visitor would and found its own marker, so what was served had passed through the rewrite. This covers the one response we fetched: it does not prove every page is gated, nor that a cache will not later serve a different copy. A cache that skips caching for requests like ours can also hand us a freshly built page, so treat this as evidence rather than a guarantee."
+msgstr ""
+
+#: includes/class-consent-health.php:619
+msgid "Could not check server-side tag gating"
+msgstr ""
+
+#: includes/class-consent-health.php:622
+msgid "Consentinel could not fetch this site's home page to check, so this is neither a pass nor a failure. A firewall, a password-protected site, or a host that blocks a site from requesting itself will all produce this."
+msgstr ""
+
+#: includes/class-consent-health.php:628
+msgid "Server-side tag gating is not reaching visitors"
+msgstr ""
+
+#: includes/class-consent-health.php:631
+msgid "Output-buffer gating is turned on, but a fetch of this site's home page came back without Consentinel's marker — so what is being served did not pass through the rewrite, and tags printed directly into the page header are not being gated for the visitors receiving that copy. The usual cause is a page cache that captured the page before Consentinel runs, or one populated while this setting was off; clearing the site and CDN caches is the usual fix. It can also be an HTML minifier stripping comments from the finished page, in which case gating is working and only this check is blind — if purging caches does not clear this, check for a minifier before assuming the worst."
+msgstr ""
+
+#: includes/class-consent.php:110
+msgid "Too many requests"
+msgstr ""
+
+#: includes/class-consent.php:189
+msgid "Consent could not be recorded"
+msgstr ""
+
+#: includes/class-frontend.php:1358
+msgid "This content is provided by a third party. When it loads, the provider receives information about your visit and may set cookies."
+msgstr ""
+
+#. translators: %s: consent category name, e.g. "Marketing".
+#: includes/class-frontend.php:1360
+#, php-format
+msgid "It loads only if you allow %s cookies."
+msgstr ""
+
+#. translators: %s: consent category name, e.g. "Marketing".
+#: includes/class-frontend.php:1362
+#, php-format
+msgid "Allow %s cookies"
+msgstr ""
+
+#. translators: %s: consent category name, e.g. "Marketing".
+#: includes/class-frontend.php:1364
+#, php-format
+msgid "To load it, allow %s cookies in this site's cookie preferences."
+msgstr ""
+
+#: includes/class-frontend.php:1365
+msgid "This site does not load content from this provider."
+msgstr ""
+
+#: includes/class-frontend.php:1366
+msgid "Embedded content"
+msgstr ""
+
+#: includes/class-frontend.php:1643
+#: includes/class-frontend.php:1715
+#: build/index.js:1
+msgid "Close"
+msgstr ""
+
+#: includes/class-frontend.php:1743
+msgid "Save preferences"
+msgstr ""
+
+#: includes/class-frontend.php:1861
+#: includes/class-frontend.php:1881
+msgid "Consentinel — cookie consent by sliStudios"
+msgstr ""
+
+#: includes/class-frontend.php:1924
+msgid "Withdraw Consent"
+msgstr ""
+
+#: includes/class-frontend.php:1986
+msgid "No third-party trackers detected in this category."
+msgstr ""
+
+#: includes/class-frontend.php:1987
+msgid "Detected on this site:"
+msgstr ""
+
+#: includes/class-frontend.php:1988
+msgid "Trackers detected on this site"
+msgstr ""
+
+#: includes/class-frontend.php:1989
+msgid "Preferences saved."
+msgstr ""
+
+#: includes/class-frontend.php:1990
+msgid "You have opted out."
+msgstr ""
+
+#: includes/class-scanner.php:497
+msgid "Rendered HTML (not in theme/plugin files)"
+msgstr ""
+
+#. translators: %s: the host name the page redirected to.
+#: includes/class-scanner.php:782
+#, php-format
+msgid "Redirected to another site (%s), so it was not checked."
+msgstr ""
+
+#: includes/class-scanner.php:783
+msgid "an unreadable address"
+msgstr ""
+
+#: includes/class-scanner.php:790
+msgid "Too many redirects, so it was not checked."
+msgstr ""
+
+#: includes/class-scanner.php:925
+#: build/index.js:3
+msgid "Home"
+msgstr ""
+
+#: includes/class-scanner.php:989
+msgid "Active theme"
+msgstr ""
+
+#: includes/class-scanner.php:994
+msgid "Child theme"
+msgstr ""
+
+#: includes/class-scanner.php:999
+msgid "Must-use plugins"
+msgstr ""
+
+#. translators: %s: plugin directory name.
+#: includes/class-scanner.php:1018
+#, php-format
+msgid "Plugin: %s"
+msgstr ""
+
+#. translators: %s: plugin directory name.
+#: includes/class-scanner.php:1037
+#, php-format
+msgid "Network plugin: %s"
+msgstr ""
+
+#: includes/class-settings.php:55
+msgid "We Value Your Privacy"
+msgstr ""
+
+#: includes/class-settings.php:56
+msgid "We use cookies to analyze traffic and improve your experience. Only strictly-necessary cookies run by default; analytics and marketing trackers do not run until you consent."
+msgstr ""
+
+#: includes/class-settings.php:57
+msgid "Do Not Sell or Share My Personal Information"
+msgstr ""
+
+#: includes/elementor-widgets.php:33
+msgid "Button"
+msgstr ""
+
+#: includes/elementor-widgets.php:49
+#: build/index.js:1
+msgid "Normal"
+msgstr ""
+
+#: includes/elementor-widgets.php:53
+#: includes/elementor-widgets.php:73
+msgid "Text color"
+msgstr ""
+
+#: includes/elementor-widgets.php:61
+#: includes/elementor-widgets.php:81
+msgid "Background"
+msgstr ""
+
+#: includes/elementor-widgets.php:69
+msgid "Hover"
+msgstr ""
+
+#: includes/elementor-widgets.php:89
+msgid "Border color"
+msgstr ""
+
+#: includes/elementor-widgets.php:109
+msgid "Border radius"
+msgstr ""
+
+#: includes/elementor-widgets.php:129
+msgid "Padding"
+msgstr ""
+
+#: includes/elementor-widgets.php:141
+msgid "Alignment"
+msgstr ""
+
+#: includes/elementor-widgets.php:145
+#: build/index.js:1
+msgid "Left"
+msgstr ""
+
+#: includes/elementor-widgets.php:149
+#: build/index.js:1
+msgid "Center"
+msgstr ""
+
+#: includes/elementor-widgets.php:153
+#: build/index.js:1
+msgid "Right"
+msgstr ""
+
+#: includes/elementor-widgets.php:172
+#: assets/js/blocks.js:17
+msgid "Cookie Preferences Link"
+msgstr ""
+
+#: includes/elementor-widgets.php:180
+#: includes/elementor-widgets.php:218
+msgid "About this widget"
+msgstr ""
+
+#: includes/elementor-widgets.php:188
+msgid "Re-opens the cookie preferences modal so visitors can change their saved choices. Recommended in your site footer or privacy page (GDPR Art. 7(3) — withdrawing consent must be as easy as giving it)."
+msgstr ""
+
+#: includes/elementor-widgets.php:210
+#: assets/js/blocks.js:46
+msgid "Do Not Sell or Share Link"
+msgstr ""
+
+#: includes/elementor-widgets.php:226
+msgid "Required for California (CCPA / CPRA)."
+msgstr ""
+
+#: includes/elementor-widgets.php:227
+msgid "Place this in your site footer on every page reachable from the homepage. It renders for every visitor. Clicking it opts the visitor out of analytics, marketing, and social trackers in one action."
+msgstr ""
+
+#: includes/elementor-widgets.php:253
+#: assets/js/blocks.js:76
+msgid "Withdraw Cookie Consent"
+msgstr ""
+
+#: includes/elementor-widgets.php:261
+#: build/index.js:1
+msgid "Content"
+msgstr ""
+
+#: includes/elementor-widgets.php:268
+#: assets/js/blocks.js:111
+msgid "Button label"
+msgstr ""
+
+#: includes/elementor-widgets.php:278
+msgid "One-click withdrawal of all non-essential consent (keeps only strictly-necessary cookies). Optional convenience link — not legally required, but improves trust."
+msgstr ""
+
+#: includes/trackers.php:727
+msgid "Functional"
+msgstr ""
+
+#: includes/trackers.php:728
+msgid "Analytics"
+msgstr ""
+
+#: includes/trackers.php:729
+msgid "Marketing"
+msgstr ""
+
+#: includes/trackers.php:730
+msgid "Social"
+msgstr ""
+
+#: includes/trackers.php:887
+msgid "Always block"
+msgstr ""
+
+#: includes/trackers.php:888
+msgid "Block until consent"
+msgstr ""
+
+#: includes/trackers.php:889
+msgid "Never block"
+msgstr ""
+
+#: includes/trackers.php:1035
+msgid "High CIPA risk"
+msgstr ""
+
+#: includes/trackers.php:1037
+msgid "Medium CIPA risk"
+msgstr ""
+
+#: includes/trackers.php:1192
+msgid "System default"
+msgstr ""
+
+#: includes/trackers.php:1193
+msgid "Inherit from theme"
+msgstr ""
+
+#: includes/trackers.php:1194
+msgid "Sans-serif (Helvetica / Arial)"
+msgstr ""
+
+#: includes/trackers.php:1195
+msgid "Serif (Georgia / Times)"
+msgstr ""
+
+#: includes/trackers.php:1196
+msgid "Monospace"
+msgstr ""
+
+#: includes/trackers.php:1197
+msgid "Custom font family…"
+msgstr ""
+
+#: assets/js/blocks.js:18
+msgid "Re-opens the cookie preferences modal so visitors can change their saved choices. GDPR Art. 7(3): withdrawing consent must be as easy as giving it."
+msgstr ""
+
+#: assets/js/blocks.js:25
+msgid "consent"
+msgstr ""
+
+#: assets/js/blocks.js:26
+msgid "cookies"
+msgstr ""
+
+#: assets/js/blocks.js:27
+msgid "preferences"
+msgstr ""
+
+#: assets/js/blocks.js:47
+msgid "CCPA / CPRA \"Do Not Sell or Share My Personal Information\" link. Required in the site footer for California-facing sites. Renders for every visitor."
+msgstr ""
+
+#: assets/js/blocks.js:54
+msgid "ccpa"
+msgstr ""
+
+#: assets/js/blocks.js:55
+msgid "cpra"
+msgstr ""
+
+#: assets/js/blocks.js:56
+msgid "california"
+msgstr ""
+
+#: assets/js/blocks.js:57
+msgid "do not sell"
+msgstr ""
+
+#: assets/js/blocks.js:77
+msgid "One-click withdrawal of all non-essential cookie consent. Optional convenience link for privacy-conscious visitors."
+msgstr ""
+
+#: assets/js/blocks.js:84
+msgid "withdraw"
+msgstr ""
+
+#: assets/js/blocks.js:85
+msgid "revoke"
+msgstr ""
+
+#: assets/js/blocks.js:86
+msgid "opt out"
+msgstr ""
+
+#: assets/js/blocks.js:109
+#: build/index.js:1
+#: build/index.js:11
+msgid "Settings"
+msgstr ""
+
+#: build/index.js:1
+msgid "Cancel"
+msgstr ""
+
+#: build/index.js:1
+msgid "Continue"
+msgstr ""
+
+#: build/index.js:1
+msgid "Dismiss"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:11
+msgid "Overview"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:10
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: build/index.js:1
+msgid "About This Setting"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:6
+msgid "The server did not confirm that the settings were saved. Your changes are still here."
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:6
+#: build/index.js:9
+msgid "Saved."
+msgstr ""
+
+#: build/index.js:1
+msgid "Save changes"
+msgstr ""
+
+#: build/index.js:1
+msgid "Block third-party trackers before the visitor consents."
+msgstr ""
+
+#: build/index.js:1
+msgid "<strong>This powers all tracker blocking.</strong> Consentinel stops tracker requests in the browser, following the Scan screen&#8217;s blocking modes. Scripts tagged <code>type=\"text/plain\"</code> and <code>data-consent=\"analytics\"</code> (or another category) run once the visitor consents.<br><strong>If this is off, nothing is blocked</strong>, so trackers run before consent."
+msgstr ""
+
+#: build/index.js:1
+msgid "Gate Printed Tags (Advanced)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Also stop tracker scripts that plugins print directly into the page."
+msgstr ""
+
+#: build/index.js:1
+msgid "Some plugins, such as Beehive Analytics, print their Google tag straight into the page instead of registering it with WordPress, so the server cannot hold it back. This option checks the finished page and holds those tags back too. Requires <strong>Block Trackers</strong>."
+msgstr ""
+
+#: build/index.js:1
+msgid "<strong>Leave this off unless you need it,</strong> and try it on a staging copy first. <strong>If you use page caching, clear the cache after turning it on,</strong> then check that a cached page shows those tags blocked."
+msgstr ""
+
+#: build/index.js:1
+msgid "Block until consent (recommended):"
+msgstr ""
+
+#: build/index.js:1
+msgid "No non-essential tracker runs for any visitor until they consent, which defends against California CIPA claims. US visitors also get the Do-Not-Sell link and GPC (CCPA/CPRA); EU visitors get GDPR opt-in."
+msgstr ""
+
+#: build/index.js:1
+msgid "Auto (deprecated):"
+msgstr ""
+
+#: build/index.js:1
+msgid "This site still has the old Auto mode saved, and it now works exactly like \"Block until consent\": A page cache serves one copy of each page to everyone, so Auto could not follow each visitor’s country. Choose a mode above to clear this note."
+msgstr ""
+
+#: build/index.js:1
+msgid "CIPA exposure: US visitors are not fully protected in this mode."
+msgstr ""
+
+#: build/index.js:1
+msgid "California’s Invasion of Privacy Act (CIPA) is behind a wave of lawsuits against sites that load trackers before the visitor consents. The strongest defense is blocking trackers until consent."
+msgstr ""
+
+#: build/index.js:1
+msgid "Choose “Block until consent — everyone” below. Your current setting only meets the CCPA opt-out model for US visitors."
+msgstr ""
+
+#: build/index.js:1
+msgid "Default Category State"
+msgstr ""
+
+#: build/index.js:1
+msgid "For opt-out (CCPA) mode, you may want analytics on by default. Strictly-necessary is always on."
+msgstr ""
+
+#: build/index.js:1
+msgid "Locked"
+msgstr ""
+
+#: build/index.js:1
+msgid "Integrations & Infrastructure"
+msgstr ""
+
+#: build/index.js:1
+msgid "Reverse Proxy / CDN"
+msgstr ""
+
+#: build/index.js:1
+msgid "Trust forwarded IP headers (X-Forwarded-For / X-Azure-ClientIP)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Turn on only behind a proxy or CDN, such as Cloudflare, so the log records real visitor IP addresses. Otherwise leave it off, because these headers can be faked. If your server is also reachable directly, allow only your CDN’s IP addresses."
+msgstr ""
+
+#: build/index.js:1
+msgid "Google Consent Mode v2"
+msgstr ""
+
+#: build/index.js:1
+msgid "Send Google Consent Mode v2 signals (gtag consent + dataLayer)"
+msgstr ""
+
+#: build/index.js:1
+msgid "On by default. Google’s tags (Analytics, Ads, Tag Manager) wait for consent before setting cookies or collecting data, which Google requires for EU measurement. Also sends a <code>consentinel_update</code> event for Tag Manager. Leave it on unless Site Kit, GTM4WP or another plugin manages Consent Mode."
+msgstr ""
+
+#: build/index.js:1
+msgid "Data & Retention"
+msgstr ""
+
+#: build/index.js:1
+msgid "Consent Lifetime (Days)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Log Retention (Months)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Records older than this are deleted daily. The limit is 24 months."
+msgstr ""
+
+#: build/index.js:1
+msgid "Show Banner"
+msgstr ""
+
+#: build/index.js:1
+msgid "Show the consent banner automatically to new visitors."
+msgstr ""
+
+#: build/index.js:1
+msgid "Floating Button"
+msgstr ""
+
+#: build/index.js:1
+msgid "Show a floating cookie button that reopens the preferences modal."
+msgstr ""
+
+#: build/index.js:1
+msgid "Sits in the bottom-left corner. When it is off, the [consentinel_preferences] shortcode still reopens preferences."
+msgstr ""
+
+#: build/index.js:1
+msgid "Powered by Consentinel"
+msgstr ""
+
+#: build/index.js:1
+msgid "Show a small “Powered by Consentinel” link on the banner and preferences modal."
+msgstr ""
+
+#: build/index.js:1
+msgid "Off by default. When on, the logo links to consentinel.co and the link includes your site’s domain, so we can see where visits come from."
+msgstr ""
+
+#: build/index.js:1
+msgid "\"Reject all\" is always shown"
+msgstr ""
+
+#: build/index.js:1
+msgid "at equal weight to \"Accept all\", as valid consent requires."
+msgstr ""
+
+#: build/index.js:1
+msgid "Show \"Preferences\" Button"
+msgstr ""
+
+#: build/index.js:1
+msgid "Full-Width Bar"
+msgstr ""
+
+#: build/index.js:1
+msgid "Corner Box"
+msgstr ""
+
+#: build/index.js:1
+msgid "Top"
+msgstr ""
+
+#: build/index.js:1
+msgid "Bottom"
+msgstr ""
+
+#: build/index.js:1
+msgid "Appearance"
+msgstr ""
+
+#: build/index.js:1
+msgid "Layout"
+msgstr ""
+
+#: build/index.js:1
+msgid "Position"
+msgstr ""
+
+#: build/index.js:1
+msgid "Align (Box)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Accent Color"
+msgstr ""
+
+#: build/index.js:1
+msgid "Links and the primary \"Accept all\" button."
+msgstr ""
+
+#: build/index.js:1
+msgid "Background Color"
+msgstr ""
+
+#: build/index.js:1
+msgid "Border Color"
+msgstr ""
+
+#: build/index.js:1
+msgid "Banner edge, and the outline of the \"Decline\" / \"Preferences\" buttons."
+msgstr ""
+
+#: build/index.js:1
+msgid "Title Color"
+msgstr ""
+
+#: build/index.js:1
+msgid "Text Color"
+msgstr ""
+
+#: build/index.js:1
+msgid "The message, the × close button and the secondary button labels. Use a light color on a dark background."
+msgstr ""
+
+#: build/index.js:1
+msgid "Font Family"
+msgstr ""
+
+#: build/index.js:1
+msgid "The banner uses its own font so it looks the same everywhere. Choose \"Inherit from theme\" to use your site’s font."
+msgstr ""
+
+#: build/index.js:1
+msgid "Font Size"
+msgstr ""
+
+#: build/index.js:1
+msgid "Body"
+msgstr ""
+
+#: build/index.js:1
+msgid "Title"
+msgstr ""
+
+#: build/index.js:1
+msgid "Corner Radius"
+msgstr ""
+
+#: build/index.js:1
+msgid "Banner / Card"
+msgstr ""
+
+#: build/index.js:1
+msgid "Buttons"
+msgstr ""
+
+#: build/index.js:1
+msgid "Button Text"
+msgstr ""
+
+#: build/index.js:1
+msgid "UPPERCASE"
+msgstr ""
+
+#: build/index.js:1
+msgid "The banner keeps its own styling, so your theme and page builder cannot change how it looks. Use the controls above to match your brand."
+msgstr ""
+
+#: build/index.js:1
+msgid "Privacy Policy"
+msgstr ""
+
+#: build/index.js:1
+msgid "Cookie Policy"
+msgstr ""
+
+#: build/index.js:1
+msgid "Message"
+msgstr ""
+
+#: build/index.js:1
+msgid "Policy URLs"
+msgstr ""
+
+#: build/index.js:1
+msgid "Each link only appears in the banner if a URL is set. Links open in a new tab."
+msgstr ""
+
+#: build/index.js:1
+msgid "CCPA Do-Not-Sell Text"
+msgstr ""
+
+#: build/index.js:1
+msgid "Search “Consentinel” in the block inserter."
+msgstr ""
+
+#: build/index.js:1
+msgid "Find them under “Consentinel” in the Elementor panel."
+msgstr ""
+
+#: build/index.js:1
+msgid "Also available as"
+msgstr ""
+
+#: build/index.js:1
+msgid "Block editor"
+msgstr ""
+
+#: build/index.js:1
+msgid "Elementor"
+msgstr ""
+
+#: build/index.js:1
+msgid "Shortcodes, Blocks & Widgets"
+msgstr ""
+
+#: build/index.js:1
+msgid "Reopens the cookie preferences so visitors can change their choices. Put it in your footer or privacy policy page, because changing your mind must be as easy as consenting (CCPA/CPRA, GDPR)."
+msgstr ""
+
+#: build/index.js:1
+msgid "Shows the \"Do Not Sell or Share My Personal Information\" link. One click opts the visitor out of analytics, marketing and social trackers."
+msgstr ""
+
+#: build/index.js:1
+msgid "Required for California (CCPA / CPRA): Place it in your site footer on every page. It shows for every visitor, so caching can never hide it from Californians."
+msgstr ""
+
+#: build/index.js:1
+msgid "One click withdraws all consent except strictly necessary. Optional. The label attribute sets the button text."
+msgstr ""
+
+#: build/index.js:1
+msgid "Live Preview"
+msgstr ""
+
+#: build/index.js:1
+msgid "Managed by Consentinel Cloud."
+msgstr ""
+
+#: build/index.js:1
+msgid "This site’s banner, categories and tracker blocking are managed in the Cloud dashboard. The two switches below stay here because they control how this server blocks trackers."
+msgstr ""
+
+#: build/index.js:1
+msgid "Settings could not be loaded, so none are shown. Reload the page to try again."
+msgstr ""
+
+#: build/index.js:1
+msgid "Re-verify only (skip source scan)"
+msgstr ""
+
+#: build/index.js:1
+msgid "Running the live check…"
+msgstr ""
+
+#: build/index.js:1
+msgid "Running the scan…"
+msgstr ""
+
+#. translators: 1: number of operator-selected pages, 2: max pages checked per run
+#: build/index.js:2
+#, js-format
+msgid "Pages to Scan: Home, %1$d selected, and published pages (up to %2$d)"
+msgstr ""
+
+#. translators: %1$d: max pages checked per run
+#: build/index.js:3
+#, js-format
+msgid "The home page and your published pages and posts are checked automatically, up to %1$d per scan. Select a page below to make sure it is checked first. The check reads page HTML and does not run JavaScript, so tags added by Google Tag Manager will not show."
+msgstr ""
+
+#: build/index.js:3
+msgid "Pages to Scan"
+msgstr ""
+
+#: build/index.js:3
+msgid "always scanned"
+msgstr ""
+
+#: build/index.js:3
+msgid "No published pages or posts found."
+msgstr ""
+
+#: build/index.js:3
+msgid "Save page selection"
+msgstr ""
+
+#: build/index.js:3
+msgid "on:"
+msgstr ""
+
+#: build/index.js:3
+msgid "Show fewer"
+msgstr ""
+
+#. translators: %d: number of further pages
+#: build/index.js:4
+#, js-format
+msgid "+%d more"
+msgstr ""
+
+#: build/index.js:4
+msgid "Trackers detected in your theme and plugins"
+msgstr ""
+
+#: build/index.js:4
+msgid "Tracker"
+msgstr ""
+
+#: build/index.js:4
+msgid "Status"
+msgstr ""
+
+#: build/index.js:4
+msgid "Category"
+msgstr ""
+
+#: build/index.js:4
+msgid "Blocking Mode"
+msgstr ""
+
+#: build/index.js:4
+msgid "Personal Data"
+msgstr ""
+
+#: build/index.js:4
+msgid "Found In"
+msgstr ""
+
+#. translators: %s: tracker name, e.g. "Google Analytics"
+#: build/index.js:5
+#, js-format
+msgid "Category for %s"
+msgstr ""
+
+#. translators: %s: tracker name, e.g. "Google Analytics"
+#: build/index.js:6
+#, js-format
+msgid "Blocking mode for %s"
+msgstr ""
+
+#: build/index.js:6
+msgid "Not enforced — tracker blocking is off"
+msgstr ""
+
+#: build/index.js:6
+msgid "Tag-only — no runtime domain to block"
+msgstr ""
+
+#: build/index.js:6
+#: build/index.js:11
+msgid "Scan"
+msgstr ""
+
+#: build/index.js:6
+msgid "The scan results could not be loaded."
+msgstr ""
+
+#: build/index.js:6
+#: build/index.js:10
+#: build/index.js:11
+msgid "Try again"
+msgstr ""
+
+#: build/index.js:6
+#: build/index.js:10
+msgid "Loading…"
+msgstr ""
+
+#: build/index.js:6
+#: build/index.js:11
+msgid "Discard unsaved changes?"
+msgstr ""
+
+#: build/index.js:6
+msgid "Your category and blocking-mode changes have not been saved. Running a scan replaces them."
+msgstr ""
+
+#: build/index.js:6
+#: build/index.js:11
+msgid "Discard changes"
+msgstr ""
+
+#: build/index.js:6
+msgid "Source scan complete."
+msgstr ""
+
+#: build/index.js:6
+msgid "Source scan + live check complete."
+msgstr ""
+
+#: build/index.js:6
+msgid "Live check complete."
+msgstr ""
+
+#: build/index.js:6
+msgid "About This Scan"
+msgstr ""
+
+#: build/index.js:6
+msgid "How Detection Works"
+msgstr ""
+
+#: build/index.js:6
+msgid "This scan is a discovery aid, not a complete legal audit."
+msgstr ""
+
+#. translators: %d: max number of pages checked per live-check run
+#: build/index.js:7
+#, js-format
+msgid "The live check reads server-rendered HTML from up to %d pages on your site — your home page, any pages you select below, and pages WordPress already knows about. It does NOT execute JavaScript, so it cannot see tags injected at runtime by Google Tag Manager or a header-snippet plugin (the raw HTML shows only the loader, not what it injects), or cookies set after a visitor interacts. Checking more pages does not change that."
+msgstr ""
+
+#: build/index.js:7
+msgid "Use these results to help build and gate your tracker inventory — but verify GTM-loaded and multi-page trackers separately, and have your counsel confirm your overall compliance. California's CIPA (and CCPA/CPRA) — plus GDPR/ePrivacy for EU visitors — require you to know your trackers and block non-essential ones before consent; no scan alone discharges that duty."
+msgstr ""
+
+#: build/index.js:7
+msgid "Save categories & blocking modes"
+msgstr ""
+
+#: build/index.js:7
+#: build/index.js:10
+msgid "Consent Log"
+msgstr ""
+
+#. translators: 1: current page, 2: number of pages
+#: build/index.js:8
+#: build/index.js:11
+#, js-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: build/index.js:8
+msgid "When (UTC)"
+msgstr ""
+
+#: build/index.js:8
+msgid "Region"
+msgstr ""
+
+#: build/index.js:8
+msgid "Method"
+msgstr ""
+
+#: build/index.js:8
+msgid "Choices"
+msgstr ""
+
+#: build/index.js:8
+msgid "GPC"
+msgstr ""
+
+#: build/index.js:8
+msgid "About the GPC column"
+msgstr ""
+
+#: build/index.js:8
+msgid "Global Privacy Control (GPC) is a browser setting a visitor turns on to ask websites not to sell or share their personal data."
+msgstr ""
+
+#: build/index.js:8
+msgid "Each cell shows two readings: The GPC header sent with the request, then the GPC signal the page read in the browser."
+msgstr ""
+
+#: build/index.js:8
+msgid "1 means GPC was on, 0 means it was not, and a dash means it was not recorded."
+msgstr ""
+
+#: build/index.js:8
+msgid "IP Hash"
+msgstr ""
+
+#: build/index.js:8
+#: build/index.js:9
+msgid "Data on Uninstall"
+msgstr ""
+
+#. translators: %s: database table name
+#: build/index.js:9
+#, js-format
+msgid "Deleting this plugin removes its settings, but <strong>keeps your consent log</strong> (%s). Those records are your proof of consent — they are not reproducible by reinstalling, so they are preserved by default."
+msgstr ""
+
+#: build/index.js:9
+msgid "Permanently destroy the consent log when this plugin is deleted? Download the CSV first if you may need these records."
+msgstr ""
+
+#: build/index.js:9
+msgid "Save uninstall preference"
+msgstr ""
+
+#: build/index.js:9
+msgid "The server did not confirm that the preference was saved."
+msgstr ""
+
+#: build/index.js:9
+msgid "Also delete the consent log when this plugin is deleted"
+msgstr ""
+
+#: build/index.js:9
+msgid "Leave this off unless you are certain you no longer need the records. Deletion is permanent and cannot be undone from within WordPress."
+msgstr ""
+
+#: build/index.js:9
+msgid "<strong>Armed:</strong> deleting this plugin will permanently destroy the consent log. Download the CSV above first if these records could ever be needed — once the plugin is deleted they are gone. <em>Not legal advice.</em>"
+msgstr ""
+
+#. translators: %s: database table name
+#: build/index.js:10
+#, js-format
+msgid "The table <code>%s</code> will remain in your database after deletion. Reinstalling the plugin picks the records back up; if you later want them gone, drop that table directly or re-enable this option before deleting."
+msgstr ""
+
+#: build/index.js:10
+msgid "Litigation Preservation"
+msgstr ""
+
+#: build/index.js:10
+msgid "Exports a timestamped JSON record of <strong>how this site was configured</strong> to treat trackers right now: compliance mode, whether blocking was actually being enforced, the resolved blocking decision for every tracker, the last scan result, and the consent-log date range. Includes a SHA-256 integrity hash. Intended to be handed to counsel under a litigation hold (CIPA / CCPA)."
+msgstr ""
+
+#: build/index.js:10
+msgid "It records <strong>configuration, not observed traffic</strong> — it does not prove which trackers did or did not fire for a given visitor. The file states its own limitations. Consent records themselves are the separate CSV export above. <em>Not legal advice.</em>"
+msgstr ""
+
+#: build/index.js:10
+msgid "<strong>Heads up before you export:</strong> tracker blocking is currently <strong>OFF</strong>, so no per-tracker blocking mode is being enforced. The export will record that accurately — it will show this site as <em>not</em> blocking. That is the honest state, and it is what the file will say."
+msgstr ""
+
+#: build/index.js:10
+#: build/index.js:11
+msgid "Log"
+msgstr ""
+
+#: build/index.js:10
+msgid "The consent log could not be loaded."
+msgstr ""
+
+#: build/index.js:10
+#: build/index.js:11
+msgid "Clear Consent Log"
+msgstr ""
+
+#: build/index.js:10
+msgid "Permanently delete all consent log records?"
+msgstr ""
+
+#: build/index.js:10
+msgid "The server did not confirm that the log was cleared."
+msgstr ""
+
+#: build/index.js:10
+msgid "Consent log cleared."
+msgstr ""
+
+#: build/index.js:10
+msgid "Consent log pages"
+msgstr ""
+
+#: build/index.js:10
+msgid "First"
+msgstr ""
+
+#: build/index.js:10
+msgid "Previous"
+msgstr ""
+
+#: build/index.js:11
+msgid "Next"
+msgstr ""
+
+#: build/index.js:11
+msgid "Last"
+msgstr ""
+
+#: build/index.js:11
+msgid "Go to page"
+msgstr ""
+
+#: build/index.js:11
+msgid "Go"
+msgstr ""
+
+#: build/index.js:11
+msgid "Download CSV"
+msgstr ""
+
+#: build/index.js:11
+msgid "Free"
+msgstr ""
+
+#: build/index.js:11
+msgid "All Plans"
+msgstr ""
+
+#: build/index.js:11
+msgid "Consentinel Cloud is our online service for this plugin. Connect this site with a free account to run your banner and blocking from one dashboard, and upgrade whenever you want more."
+msgstr ""
+
+#: build/index.js:11
+msgid "Daily Backups of Your Consent Records"
+msgstr ""
+
+#: build/index.js:11
+msgid "From the day you connect, your consent records are kept in Cloud. Every day, an encrypted copy is stored separately, so one failure cannot wipe out your proof of consent."
+msgstr ""
+
+#: build/index.js:11
+msgid "Legal Hold"
+msgstr ""
+
+#: build/index.js:11
+msgid "If you expect a legal claim, Legal Hold keeps this site’s consent records from being deleted automatically, and keeps the site itself from being deleted, until it is lifted. On a paid plan, you switch it on yourself from your dashboard. On Free, ask our support team to switch it on, which can take a few days."
+msgstr ""
+
+#: build/index.js:11
+msgid "Free With a Cloud Account"
+msgstr ""
+
+#: build/index.js:11
+msgid "One Dashboard"
+msgstr ""
+
+#: build/index.js:11
+msgid "Change your banner and tracker settings in Cloud, and this site picks them up on its own."
+msgstr ""
+
+#: build/index.js:11
+msgid "A Check Like a Real Visitor"
+msgstr ""
+
+#: build/index.js:11
+msgid "Cloud opens your pages in a real browser, once before consent and once after, and tells you whether any tracker ran before the visitor said yes. Every month on Free."
+msgstr ""
+
+#: build/index.js:11
+msgid "Block Anything You Choose"
+msgstr ""
+
+#: build/index.js:11
+msgid "Add any other service by its web address, not only the ones Consentinel already knows."
+msgstr ""
+
+#: build/index.js:11
+msgid "Paid Plans Add"
+msgstr ""
+
+#: build/index.js:11
+msgid "Weekly Checks and the Full Report"
+msgstr ""
+
+#: build/index.js:11
+msgid "The check runs every week, and you see every tracker it found and the pages it found it on, not just the first three."
+msgstr ""
+
+#: build/index.js:11
+msgid "A Cookie Policy Written for Your Site"
+msgstr ""
+
+#: build/index.js:11
+msgid "Built from what the check found and hosted by us. After each scheduled check, it updates itself with anything new the check found, and your site always shows the latest version. You never copy, paste or rewrite it."
+msgstr ""
+
+#: build/index.js:11
+msgid "Privacy Defense Report"
+msgstr ""
+
+#: build/index.js:11
+msgid "A dated, printable report of what the check found, with a built-in fingerprint you can use to show it has not been changed."
+msgstr ""
+
+#: build/index.js:11
+msgid "Two Years of Consent Records"
+msgstr ""
+
+#: build/index.js:11
+msgid "Free keeps 90 days. Paid plans keep two years."
+msgstr ""
+
+#: build/index.js:11
+msgid "Your Brand, More Sites"
+msgstr ""
+
+#: build/index.js:11
+msgid "Remove the Consentinel branding from your banner, and cover more than one site from one account."
+msgstr ""
+
+#: build/index.js:11
+msgid "Advantages of Consentinel Cloud"
+msgstr ""
+
+#: build/index.js:11
+msgid "See Plans and Pricing"
+msgstr ""
+
+#: build/index.js:11
+msgid "Connect to Consentinel Cloud"
+msgstr ""
+
+#: build/index.js:11
+msgid "The server did not return the connection state."
+msgstr ""
+
+#: build/index.js:11
+msgid "Disconnect"
+msgstr ""
+
+#: build/index.js:11
+msgid "Disconnect this site from Consentinel Cloud? This site will go back to using its own Consentinel banner and blocking settings. You can reconnect at any time."
+msgstr ""
+
+#: build/index.js:11
+msgid "Cloud"
+msgstr ""
+
+#: build/index.js:11
+msgid "The Cloud connection state could not be loaded."
+msgstr ""
+
+#: build/index.js:11
+msgid "Check again"
+msgstr ""
+
+#: build/index.js:11
+msgid "Sync config now"
+msgstr ""
+
+#: build/index.js:11
+msgid "Reconnect"
+msgstr ""
+
+#: build/index.js:11
+msgid "Your settings have not been saved. Leaving now discards them."
+msgstr ""
+
+#: build/index.js:11
+msgid "Your changes on this screen have not been saved. Leaving now discards them."
+msgstr ""
+
+#: build/index.js:11
+msgid "Breadcrumb"
+msgstr ""
+
+#: build/index.js:11
+msgid "(connected)"
+msgstr ""
+
+#: build/index.js:11
+msgid "sliStudios Web Development (opens in a new tab)"
+msgstr ""
+
+#: build/index.js:11
+msgid "Made with <heart /> in Miami Beach by <link>sliStudios</link>"
+msgstr ""
+
+#: build/index.js:11
+msgid "love"
+msgstr ""
+
+#: build/index.js:11
+msgid "The Consentinel screen stopped with an error."
+msgstr ""
+
+#: build/index.js:11
+msgid "Your settings have not changed. Reload the page. If this keeps happening, check for a JavaScript error from another plugin."
+msgstr ""
